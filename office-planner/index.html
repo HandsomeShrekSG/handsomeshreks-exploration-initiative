@@ -85,6 +85,7 @@ label.inline{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;colo
 .feat .fz{fill:var(--warn);opacity:.07;stroke:var(--warn);stroke-opacity:.45;stroke-width:.5;stroke-dasharray:2 1.5}
 .feat .fx{fill:var(--item);stroke:var(--ink);stroke-width:.6}
 .feat .fx.heater{fill:var(--warn-soft);stroke:var(--warn)}
+.feat .fx.baseboard{fill:var(--item)}
 .feat .fz-t{fill:var(--warn);font-family:var(--f-body);pointer-events:none}
 .feat.sel .fx{stroke:var(--accent);stroke-width:1.4}
 .feat.sel .win,.feat.sel .pt{stroke:var(--accent);stroke-width:1.4}
@@ -221,11 +222,11 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
 (function(){
 const KEY='office-move-planner-v2';
 const FEAT={door:{name:'Door',span:true},window:{name:'Window',span:true},outlet:{name:'Outlet'},switch:{name:'Light switch'},
-  heater:{name:'Baseboard heater',span:true,zone:6,zl:'Heater clearance'},ac:{name:'Wall AC unit',span:true,zone:24,zl:'AC airflow'},panel:{name:'Electrical box',span:true,zone:36,zl:'Panel access'}};
+  heater:{name:'Baseboard heater',span:true,zone:6,zl:'Heater clearance'},ac:{name:'Wall AC unit',span:true,zone:24,zl:'AC airflow'},baseboard:{name:'Baseboard (unpowered)',span:true,zone:3,zl:'Baseboard'},panel:{name:'Electrical box',span:true,zone:36,zl:'Panel access'}};
 const T=5; // wall thickness drawn, inches
 
 const DEFAULT={
-  current:'old', showOld:true, sizeVer:2,
+  current:'new', showOld:true, sizeVer:2, roomVer:3,
   catalog:[
     {id:'desk',name:'Desk (3× 32" monitors)',w:72,d:31,kind:'solid',clear:36,clearLabel:'Chair pull-out'},
     {id:'deskchair',name:'Desk chair',w:26,d:26,kind:'chair',clear:0,est:true},
@@ -255,12 +256,11 @@ const DEFAULT={
       }}]
     },
     new:{name:'New office',W:137,L:257,
-      walls:{N:'Three-window end (AC)',E:'Brick wall',S:'Back-door end',W:'Window wall'},
+      walls:{N:'Three-window end',E:'Brick wall',S:'Back-door end',W:'Window wall'},
       features:[
         {id:'n1',type:'window',wall:'N',o:13,w:36},
         {id:'n2',type:'window',wall:'N',o:55,w:36},
         {id:'n3',type:'window',wall:'N',o:97,w:36},
-        {id:'n4',type:'ac',wall:'N',o:60,w:25},
         {id:'n5',type:'outlet',wall:'N',o:98,w:4},
         {id:'n6',type:'outlet',wall:'N',o:108,w:4},
         {id:'n7',type:'door',wall:'E',o:14,w:34,hinge:'end',swing:'in'},
@@ -275,17 +275,40 @@ const DEFAULT={
         {id:'n16',type:'window',wall:'W',o:70,w:58},
         {id:'n17',type:'window',wall:'W',o:132,w:58},
         {id:'n18',type:'window',wall:'W',o:194,w:56},
-        {id:'n19',type:'heater',wall:'W',o:6,w:48},
-        {id:'n20',type:'heater',wall:'W',o:203,w:48},
+        {id:'n19',type:'baseboard',wall:'W',o:6,w:48},
+        {id:'n20',type:'baseboard',wall:'W',o:203,w:48},
         {id:'n21',type:'outlet',wall:'W',o:244,w:4}
       ],
       active:0,
-      layouts:[{name:'Blank slate',place:{}}]
+      layouts:[
+        {name:'Blank slate',place:{}},
+        {name:'A: Desk under the north windows',place:{
+          desk:{x:16,y:0,r:0}, alex:{x:88.5,y:0,r:0}, tower:{x:6,y:2,r:0},
+          mat:{x:34,y:31,r:0}, deskchair:{x:39,y:37,r:180},
+          printer:{x:3,y:72,r:270}, graychair:{x:26,y:76,r:270},
+          loveseat:{x:3,y:108,r:270}, tvstand:{x:121,y:115,r:90}}},
+        {name:'B: Desk on the brick wall',place:{
+          loveseat:{x:8,y:0,r:0}, tvstand:{x:22,y:128,r:180},
+          desk:{x:106,y:92,r:90}, alex:{x:114.125,y:77,r:90}, tower:{x:120,y:69,r:90},
+          mat:{x:58,y:110,r:90}, deskchair:{x:76,y:115,r:270},
+          printer:{x:3,y:185,r:270}, graychair:{x:26,y:186,r:270}}},
+        {name:'C: Desk side-lit, mid-room',place:{
+          loveseat:{x:3,y:30,r:270}, tvstand:{x:121,y:49,r:90},
+          desk:{x:3,y:124,r:0}, alex:{x:75.5,y:124,r:0}, tower:{x:90,y:126,r:0},
+          mat:{x:21,y:155,r:0}, deskchair:{x:26,y:160,r:180},
+          printer:{x:3,y:210,r:270}, graychair:{x:26,y:209,r:270}}}
+      ]
     }
   }
 };
 
 let S=load()||clone(DEFAULT);
+// Bring a saved copy's new-office fixtures and layout ideas up to date.
+(function(){if((S.roomVer||1)>=3)return;const n=S.rooms.new,dn=DEFAULT.rooms.new;
+  n.features=n.features.filter(f=>f.type!=='ac').map(f=>f.type==='heater'?Object.assign(f,{type:'baseboard'}):f);
+  for(const l of dn.layouts.slice(1))if(!n.layouts.some(x=>x.name===l.name))n.layouts.push(clone(l));
+  if(n.walls&&n.walls.N==='Three-window end (AC)')n.walls.N='Three-window end';
+  S.roomVer=3;})();
 // Refresh sizes that were still guesses in a saved copy when better numbers ship.
 (function(){const SIZE_VER=2;if((S.sizeVer||1)>=SIZE_VER)return;
   for(const d of DEFAULT.catalog){const c=S.catalog.find(x=>x.id===d.id);if(c&&c.est){c.w=d.w;c.d=d.d;c.name=d.name;c.est=!!d.est}}
@@ -448,7 +471,7 @@ function featSvg(f,r,fs){
       s+=`<rect class="hit" x="${b.x-1}" y="${b.y-1}" width="${b.w+2}" height="${b.h+2}"/>`;
     }
   }else if(FEAT[f.type]&&FEAT[f.type].zone){
-    const dep={heater:3,ac:5,panel:3}[f.type];const body=inRect(f,r,dep),z=inRect(f,r,FEAT[f.type].zone);
+    const dep={heater:3,ac:5,panel:3,baseboard:3}[f.type];const body=inRect(f,r,dep),z=inRect(f,r,FEAT[f.type].zone);
     s+=`<rect class="fz" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}"/>`;
     s+=`<rect class="fx ${f.type}" x="${body.x}" y="${body.y}" width="${body.w}" height="${body.h}"/>`;
     const cx=z.x+z.w/2,cy=z.y+z.h/2,vert=z.h>z.w;const lbl=FEAT[f.type].name;
