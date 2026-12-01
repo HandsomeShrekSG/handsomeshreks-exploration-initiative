@@ -225,17 +225,17 @@ const FEAT={door:{name:'Door',span:true},window:{name:'Window',span:true},outlet
 const T=5; // wall thickness drawn, inches
 
 const DEFAULT={
-  current:'old', showOld:true,
+  current:'old', showOld:true, sizeVer:2,
   catalog:[
-    {id:'desk',name:'Desk',w:66,d:30,kind:'solid',clear:36,clearLabel:'Chair pull-out',est:true},
+    {id:'desk',name:'Desk (3× 32" monitors)',w:72,d:31,kind:'solid',clear:36,clearLabel:'Chair pull-out'},
     {id:'deskchair',name:'Desk chair',w:26,d:26,kind:'chair',clear:0,est:true},
     {id:'mat',name:'Chair mat',w:36,d:48,kind:'rug',clear:0,est:true},
-    {id:'alex',name:'Drawers + PC',w:14,d:23,kind:'solid',clear:0,est:true},
+    {id:'alex',name:'IKEA Alex + PC',w:14.125,d:22.875,kind:'solid',clear:0},
     {id:'tower',name:'HP tower',w:7,d:17,kind:'solid',clear:0,est:true},
-    {id:'loveseat',name:'Recliner loveseat',w:78,d:39,kind:'solid',clear:26,clearLabel:'Recline',est:true},
-    {id:'printer',name:'3D printer',w:22,d:20,kind:'solid',clear:0,est:true},
+    {id:'loveseat',name:'Recliner loveseat',w:74,d:40,kind:'solid',clear:26,clearLabel:'Recline',est:true},
+    {id:'printer',name:'P1S printer table',w:23,d:19.75,kind:'solid',clear:0},
     {id:'graychair',name:'Gray task chair',w:26,d:26,kind:'chair',clear:0,est:true},
-    {id:'tvstand',name:'TV stand',w:47,d:16,kind:'solid',clear:0,est:true}
+    {id:'tvstand',name:'TV stand + 55" TV',w:45.5,d:16,kind:'solid',clear:0}
   ],
   rooms:{
     old:{name:'Old office',W:133,L:159,
@@ -248,9 +248,9 @@ const DEFAULT={
       ],
       active:0,
       layouts:[{name:'As it is now',place:{
-        desk:{x:38,y:0,r:0}, alex:{x:105,y:0,r:0}, tower:{x:29,y:2,r:0},
-        mat:{x:53,y:30,r:0}, deskchair:{x:58,y:36,r:180},
-        loveseat:{x:94,y:31,r:90}, printer:{x:113,y:118,r:90},
+        desk:{x:31,y:0,r:0}, alex:{x:104,y:0,r:0}, tower:{x:23,y:2,r:0},
+        mat:{x:49,y:31,r:0}, deskchair:{x:54,y:37,r:180},
+        loveseat:{x:93,y:32,r:90}, printer:{x:113.25,y:118,r:90},
         graychair:{x:84,y:128,r:90}, tvstand:{x:0,y:40,r:270}
       }}]
     },
@@ -286,6 +286,10 @@ const DEFAULT={
 };
 
 let S=load()||clone(DEFAULT);
+// Refresh sizes that were still guesses in a saved copy when better numbers ship.
+(function(){const SIZE_VER=2;if((S.sizeVer||1)>=SIZE_VER)return;
+  for(const d of DEFAULT.catalog){const c=S.catalog.find(x=>x.id===d.id);if(c&&c.est){c.w=d.w;c.d=d.d;c.name=d.name;c.est=!!d.est}}
+  S.sizeVer=SIZE_VER;})();
 let sel=null, drag=null;
 const $=s=>document.querySelector(s);
 const svg=$('#plan');
@@ -299,6 +303,7 @@ const lay=()=>{const r=room();if(!r.layouts[r.active])r.active=0;return r.layout
 const item=id=>S.catalog.find(c=>c.id===id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function fmt(n){n=Math.round(n);const neg=n<0;n=Math.abs(n);const f=Math.floor(n/12),i=n%12;return (neg?'-':'')+(f?`${f}' ${i}"`:`${i}"`)}
+function fr(n){const w=Math.floor(n),e=Math.round((n-w)*8);const F=['','⅛','¼','⅜','½','⅝','¾','⅞'];return e===8?String(w+1):(w?w:'')+F[e]||'0'}
 function uid(p){return p+Math.random().toString(36).slice(2,8)}
 
 function fp(it,p){const s=p.r%180===0;return{x:p.x,y:p.y,w:s?it.w:it.d,h:s?it.d:it.w}}
@@ -408,11 +413,11 @@ function itemSvg(it,p,fs,isBad,isSel){
   const fits=need(name.length)<=span-2&&thick>size*1.2;
   const cx=w/2,cy=h/2,rot=vert?` transform="rotate(-90 ${cx} ${cy})"`:'';
   if(fits){
-    const dims=`${it.w}×${it.d}`;const showD=thick>size*2.6;
+    const dims=`${fr(it.w)}×${fr(it.d)}`;const showD=thick>size*2.6;
     s+=`<text x="${cx}" y="${showD?cy-size*.45:cy}" font-size="${size}" text-anchor="middle" dominant-baseline="middle"${rot}>${esc(name)}</text>`;
     if(showD)s+=`<text class="d" x="${cx}" y="${cy+size*.75}" font-size="${size*.8}" text-anchor="middle" dominant-baseline="middle"${rot}>${dims}</text>`;
   }
-  return s+`<title>${esc(name)} — ${it.w}" × ${it.d}"</title></g>`;
+  return s+`<title>${esc(name)} — ${fr(it.w)}" × ${fr(it.d)}"</title></g>`;
 }
 
 function featSvg(f,r,fs){
@@ -491,7 +496,7 @@ function renderLists(){
   $('#furn').innerHTML=S.catalog.map(it=>`<li data-id="${esc(it.id)}" class="${sel&&sel.type==='item'&&sel.id===it.id?'on':''}">
     <input type="checkbox" ${L.place[it.id]?'checked':''} aria-label="Put ${esc(it.name)} in this room">
     <span class="nm">${esc(it.name)}${it.est?'<span class="est">est.</span>':''}</span>
-    <span class="sz">${it.w}×${it.d}"</span></li>`).join('');
+    <span class="sz">${fr(it.w)}×${fr(it.d)}"</span></li>`).join('');
   $('#furn').querySelectorAll('li').forEach(li=>{const id=li.dataset.id;
     li.querySelector('input').onclick=e=>{e.stopPropagation();togglePlace(id,e.target.checked)};
     li.onclick=()=>{if(L.place[id])select('item',id);else{togglePlace(id,true)}}});
@@ -509,8 +514,8 @@ function renderInspector(){
     title.textContent=it.name;
     box.innerHTML=`<div class="field"><span>Name</span><input type="text" id="i-name" value="${esc(it.name)}"></div>
     <div class="grid2" style="margin-top:8px">
-      <div class="field"><span>Width (in)</span><input type="number" id="i-w" min="1" value="${it.w}"></div>
-      <div class="field"><span>Depth (in)</span><input type="number" id="i-d" min="1" value="${it.d}"></div>
+      <div class="field"><span>Width (in)</span><input type="number" id="i-w" min="1" step="0.125" value="${it.w}"></div>
+      <div class="field"><span>Depth (in)</span><input type="number" id="i-d" min="1" step="0.125" value="${it.d}"></div>
       <div class="field"><span>From left wall (in)</span><input type="number" id="i-x" value="${p.x}"></div>
       <div class="field"><span>From top wall (in)</span><input type="number" id="i-y" value="${p.y}"></div>
       <div class="field"><span>Front clearance (in)</span><input type="number" id="i-c" min="0" value="${it.clear||0}"></div>
