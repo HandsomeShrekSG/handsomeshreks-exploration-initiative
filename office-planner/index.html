@@ -144,7 +144,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
       <label class="inline" id="ghostwrap"><input type="checkbox" id="ghost"> Show old office size</label>
     </div>
     <div class="stage"><svg id="plan" xmlns="http://www.w3.org/2000/svg" aria-label="Floor plan"></svg></div>
-    <p class="hint">Drag furniture to move it, and drag doors and windows along their wall. Selected item: <b>R</b> rotates, arrow keys nudge 1" (hold Shift for 6"), Delete takes it out of the room. The thick edge on each piece marks its front. Blue dashed zones show the space a piece needs in use (chair pull-out, recline). Orange zones are fixed things to keep clear (door swing, heaters, AC airflow, the electrical box).</p>
+    <p class="hint">Drag furniture to move it, and drag doors and windows along their wall. Selected item: <b>R</b> turns it 45° (Shift+R turns it back), so pieces can sit catty-corner; arrow keys nudge 1" (hold Shift for 6"), Delete takes it out of the room. The thick edge on each piece marks its front. Blue dashed zones show the space a piece needs in use (chair pull-out, recline). Orange zones are fixed things to keep clear (door swings, the electrical box).</p>
   </section>
 
   <aside class="side">
@@ -226,7 +226,7 @@ const FEAT={door:{name:'Door',span:true},window:{name:'Window',span:true},outlet
 const T=5; // wall thickness drawn, inches
 
 const DEFAULT={
-  current:'new', showOld:true, sizeVer:2, roomVer:4,
+  current:'new', showOld:true, sizeVer:2, roomVer:5,
   catalog:[
     {id:'desk',name:'Desk (3× 32" monitors)',w:72,d:31,kind:'solid',clear:36,clearLabel:'Chair pull-out'},
     {id:'deskchair',name:'Desk chair',w:26,d:26,kind:'chair',clear:0,est:true},
@@ -236,7 +236,8 @@ const DEFAULT={
     {id:'loveseat',name:'Recliner loveseat',w:74,d:40,kind:'solid',clear:26,clearLabel:'Recline',est:true},
     {id:'printer',name:'P1S printer table',w:23,d:19.75,kind:'solid',clear:0},
     {id:'graychair',name:'Gray task chair',w:26,d:26,kind:'chair',clear:0,est:true},
-    {id:'tvstand',name:'TV stand + 55" TV',w:45.5,d:16,kind:'solid',clear:0}
+    {id:'tvstand',name:'TV stand + 55" TV',w:45.5,d:16,kind:'solid',clear:0},
+    {id:'kennel',name:'Dog kennels',w:53,d:30,kind:'solid',clear:24,clearLabel:'Kennel doors',est:true}
   ],
   rooms:{
     old:{name:'Old office',W:133,L:159,
@@ -281,22 +282,22 @@ const DEFAULT={
       ],
       active:0,
       layouts:[
-        {name:'Blank slate',place:{}},
+        {name:'Blank slate',place:{kennel:{x:3,y:227,r:180}}},
         {name:'A: Desk under the north windows',place:{
           desk:{x:16,y:0,r:0}, alex:{x:88.5,y:0,r:0},
           mat:{x:34,y:31,r:0}, deskchair:{x:39,y:37,r:180},
           printer:{x:3,y:72,r:270},
-          loveseat:{x:3,y:108,r:270}, tvstand:{x:121,y:115,r:90}}},
+          loveseat:{x:3,y:108,r:270}, tvstand:{x:121,y:115,r:90}, kennel:{x:3,y:227,r:180}}},
         {name:'B: Desk on the brick wall',place:{
           loveseat:{x:8,y:0,r:0}, tvstand:{x:22,y:128,r:180},
           desk:{x:106,y:92,r:90}, alex:{x:114.125,y:77,r:90},
           mat:{x:58,y:110,r:90}, deskchair:{x:76,y:115,r:270},
-          printer:{x:3,y:185,r:270},}},
+          printer:{x:3,y:155,r:270}, kennel:{x:3,y:227,r:180}}},
         {name:'C: Desk side-lit, mid-room',place:{
           loveseat:{x:3,y:30,r:270}, tvstand:{x:121,y:49,r:90},
           desk:{x:3,y:124,r:0}, alex:{x:75.5,y:124,r:0},
           mat:{x:21,y:155,r:0}, deskchair:{x:26,y:160,r:180},
-          printer:{x:3,y:210,r:270},}}
+          printer:{x:30,y:0,r:0}, kennel:{x:3,y:227,r:180}}}
       ]
     }
   }
@@ -310,6 +311,11 @@ let S=load()||clone(DEFAULT);
   if(n.walls&&n.walls.N==='Three-window end (AC)')n.walls.N='Three-window end';
   S.roomVer=3;})();
 (function(){if((S.roomVer||1)>=4)return;for(const l of S.rooms.new.layouts){delete l.place.tower;delete l.place.graychair}S.roomVer=4;})();
+(function(){if((S.roomVer||1)>=5)return;const dk=DEFAULT.catalog.find(c=>c.id==='kennel');
+  if(!S.catalog.some(c=>c.id==='kennel'))S.catalog.push(clone(dk));
+  const moves={'B: Desk on the brick wall':{x:3,y:155,r:270},'C: Desk side-lit, mid-room':{x:30,y:0,r:0}};
+  for(const l of S.rooms.new.layouts){if(!l.place.kennel)l.place.kennel={x:3,y:227,r:180};if(moves[l.name]&&l.place.printer)l.place.printer=clone(moves[l.name])}
+  S.roomVer=5;})();
 // Refresh sizes that were still guesses in a saved copy when better numbers ship.
 (function(){const SIZE_VER=2;if((S.sizeVer||1)>=SIZE_VER)return;
   for(const d of DEFAULT.catalog){const c=S.catalog.find(x=>x.id===d.id);if(c&&c.est){c.w=d.w;c.d=d.d;c.name=d.name;c.est=!!d.est}}
@@ -330,12 +336,24 @@ function fmt(n){n=Math.round(n);const neg=n<0;n=Math.abs(n);const f=Math.floor(n
 function fr(n){const w=Math.floor(n),e=Math.round((n-w)*8);const F=['','⅛','¼','⅜','½','⅝','¾','⅞'];return e===8?String(w+1):(w?w:'')+F[e]||'0'}
 function uid(p){return p+Math.random().toString(36).slice(2,8)}
 
-function fp(it,p){const s=p.r%180===0;return{x:p.x,y:p.y,w:s?it.w:it.d,h:s?it.d:it.w}}
-function clearRect(it,p){
-  const c=it.clear||0;if(!c)return null;const f=fp(it,p);
-  switch(p.r){case 0:return{x:f.x,y:f.y+f.h,w:f.w,h:c};case 90:return{x:f.x-c,y:f.y,w:c,h:f.h};
-    case 180:return{x:f.x,y:f.y-c,w:f.w,h:c};default:return{x:f.x+f.w,y:f.y,w:c,h:f.h}}
-}
+// Placement: p.x/p.y is the top-left of the piece's bounding box, p.r its turn in degrees
+// (multiples of 45, clockwise; 0 = front faces the bottom of the plan).
+const RAD=Math.PI/180;
+function fp(it,p){const c=Math.abs(Math.cos(p.r*RAD)),s=Math.abs(Math.sin(p.r*RAD));
+  const w=+(it.w*c+it.d*s).toFixed(3),h=+(it.w*s+it.d*c).toFixed(3);return{x:p.x,y:p.y,w,h}}
+function ctr(it,p){const f=fp(it,p);return[f.x+f.w/2,f.y+f.h/2]}
+function toWorld(it,p,pts){const[cx,cy]=ctr(it,p),a=p.r*RAD,c=Math.cos(a),s=Math.sin(a);return pts.map(([x,y])=>[cx+x*c-y*s,cy+x*s+y*c])}
+function poly(it,p){const w=it.w/2,d=it.d/2;return toWorld(it,p,[[-w,-d],[w,-d],[w,d],[-w,d]])}
+function clearPoly(it,p){const c=it.clear||0;if(!c)return null;const w=it.w/2,d=it.d/2;return toWorld(it,p,[[-w,d],[w,d],[w,d+c],[-w,d+c]])}
+function rpoly(r){return[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]]}
+function pov(A,B){ // separating-axis test for convex shapes, half-inch tolerance
+  for(const P of[A,B])for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];let nx=b[1]-a[1],ny=a[0]-b[0];const L=Math.hypot(nx,ny);if(!L)continue;nx/=L;ny/=L;
+    let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(const q of A){const v=q[0]*nx+q[1]*ny;a0=Math.min(a0,v);a1=Math.max(a1,v)}
+    for(const q of B){const v=q[0]*nx+q[1]*ny;b0=Math.min(b0,v);b1=Math.max(b1,v)}
+    if(a1<=b0+.5||b1<=a0+.5)return false}
+  return true}
+function outside(P,r){return P.some(q=>q[0]<-.5||q[1]<-.5||q[0]>r.W+.5||q[1]>r.L+.5)}
+function textTurn(r,alongDepth){const base=alongDepth?-90:0;const a=(((r+base)%360)+360)%360;return base+(a>90&&a<=270?180:0)}
 function wallGeom(wall,r){ // origin, along-wall unit t, inward normal n, wall length
   const W=r.W,L=r.L;
   return {N:{o:[0,0],t:[1,0],n:[0,1],len:W},E:{o:[W,0],t:[0,1],n:[-1,0],len:L},
@@ -344,26 +362,26 @@ function wallGeom(wall,r){ // origin, along-wall unit t, inward normal n, wall l
 function inRect(f,r,d){const W=r.W,L=r.L;return {N:{x:f.o,y:0,w:f.w,h:d},S:{x:f.o,y:L-d,w:f.w,h:d},W:{x:0,y:f.o,w:d,h:f.w},E:{x:W-d,y:f.o,w:d,h:f.w}}[f.wall]}
 function swingRect(f,r){if(f.type!=='door'||f.swing!=='in')return null;return inRect(f,r,f.w)}
 function zoneRect(f,r){const z=FEAT[f.type]&&FEAT[f.type].zone;return z?inRect(f,r,z):null}
-function ov(a,b){const e=.5;return a.x<b.x+b.w-e&&b.x<a.x+a.w-e&&a.y<b.y+b.h-e&&b.y<a.y+a.h-e}
+
 
 function issues(){
   const r=room(),L=lay(),out=[];
-  const pl=S.catalog.filter(it=>L.place[it.id]).map(it=>({it,f:fp(it,L.place[it.id]),p:L.place[it.id]}));
+  const pl=S.catalog.filter(it=>L.place[it.id]).map(it=>({it,f:poly(it,L.place[it.id]),p:L.place[it.id]}));
   for(const a of pl){
-    if(a.f.x<-.5||a.f.y<-.5||a.f.x+a.f.w>r.W+.5||a.f.y+a.f.h>r.L+.5)out.push({ids:[a.it.id],text:`${a.it.name} goes past a wall`});
+    if(outside(a.f,r))out.push({ids:[a.it.id],text:`${a.it.name} goes past a wall`});
   }
   for(let i=0;i<pl.length;i++)for(let j=i+1;j<pl.length;j++){
     const a=pl[i],b=pl[j];if(a.it.kind==='rug'||b.it.kind==='rug')continue;
-    if(ov(a.f,b.f))out.push({ids:[a.it.id,b.it.id],text:`${a.it.name} overlaps ${b.it.name}`});
+    if(pov(a.f,b.f))out.push({ids:[a.it.id,b.it.id],text:`${a.it.name} overlaps ${b.it.name}`});
   }
-  for(const f of r.features){const s=swingRect(f,r);if(!s)continue;
-    for(const a of pl){if(a.it.kind!=='solid')continue;if(ov(a.f,s))out.push({ids:[a.it.id],text:`${a.it.name} is in the door's swing`})}}
-  for(const f of r.features){const z=zoneRect(f,r);if(!z)continue;
-    for(const a of pl){if(a.it.kind!=='solid')continue;if(ov(a.f,z))out.push({ids:[a.it.id],text:`${a.it.name} is inside the ${FEAT[f.type].zl.toLowerCase()} zone`})}}
-  for(const a of pl){const c=clearRect(a.it,a.p);if(!c)continue;const lbl=a.it.clearLabel||'Clearance';
-    if(c.x<-.5||c.y<-.5||c.x+c.w>r.W+.5||c.y+c.h>r.L+.5)out.push({ids:[a.it.id],zone:a.it.id,text:`${a.it.name}: ${lbl.toLowerCase()} space runs into the wall`});
+  for(const f of r.features){const s0=swingRect(f,r);if(!s0)continue;const s=rpoly(s0);
+    for(const a of pl){if(a.it.kind!=='solid')continue;if(pov(a.f,s))out.push({ids:[a.it.id],text:`${a.it.name} is in the door's swing`})}}
+  for(const f of r.features){const z0=zoneRect(f,r);if(!z0)continue;const z=rpoly(z0);
+    for(const a of pl){if(a.it.kind!=='solid')continue;if(pov(a.f,z))out.push({ids:[a.it.id],text:`${a.it.name} is inside the ${FEAT[f.type].zl.toLowerCase()} zone`})}}
+  for(const a of pl){const c=clearPoly(a.it,a.p);if(!c)continue;const lbl=a.it.clearLabel||'Clearance';
+    if(outside(c,r))out.push({ids:[a.it.id],zone:a.it.id,text:`${a.it.name}: ${lbl.toLowerCase()} space runs into the wall`});
     for(const b of pl){if(b===a||b.it.kind!=='solid')continue;
-      if(ov(c,b.f))out.push({ids:[a.it.id],zone:a.it.id,text:`${a.it.name}: ${lbl.toLowerCase()} space blocked by ${b.it.name}`})}}
+      if(pov(c,b.f))out.push({ids:[a.it.id],zone:a.it.id,text:`${a.it.name}: ${lbl.toLowerCase()} space blocked by ${b.it.name}`})}}
   return out;
 }
 
@@ -385,10 +403,10 @@ function renderPlan(){
   for(const f of r.features)h+=featSvg(f,r,fs);
 
   // clearances
-  for(const it of S.catalog){const p=L.place[it.id];if(!p)continue;const c=clearRect(it,p);if(!c)continue;
-    h+=`<rect class="clear ${badZone.has(it.id)?'bad':''}" x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}"/>`;
-    if(Math.min(c.w,c.h)>fs*1.4){const vert=c.h>c.w*1.3;const cx=c.x+c.w/2,cy=c.y+c.h/2;
-      h+=`<text class="clear-t" x="${cx}" y="${cy}" font-size="${fs*.75}" text-anchor="middle" dominant-baseline="middle"${vert?` transform="rotate(-90 ${cx} ${cy})"`:''}>${esc(it.clearLabel||'Clearance')}</text>`;}
+  for(const it of S.catalog){const p=L.place[it.id];if(!p||!it.clear)continue;const[cx,cy]=ctr(it,p),c=it.clear;
+    h+=`<g transform="translate(${cx} ${cy}) rotate(${p.r})"><rect class="clear ${badZone.has(it.id)?'bad':''}" x="${-it.w/2}" y="${it.d/2}" width="${it.w}" height="${c}"/>`;
+    if(c>fs*1.4)h+=`<text class="clear-t" x="0" y="0" font-size="${fs*.75}" text-anchor="middle" dominant-baseline="middle" transform="translate(0 ${it.d/2+c/2}) rotate(${textTurn(p.r,false)})">${esc(it.clearLabel||'Clearance')}</text>`;
+    h+=`</g>`;
   }
 
   // items: rugs, solids, chairs
@@ -415,33 +433,25 @@ function renderPlan(){
 }
 
 function itemSvg(it,p,fs,isBad,isSel){
-  const f=fp(it,p);const w=f.w,h=f.h;
-  const shape=it.kind==='chair'?`<rect class="shape" width="${w}" height="${h}" rx="${Math.min(w,h)/3}"/>`:`<rect class="shape" width="${w}" height="${h}" rx="1.2"/>`;
-  let front='',back='';
+  const w=it.w,d=it.d,[cx,cy]=ctr(it,p);
+  const shape=`<rect class="shape" x="${-w/2}" y="${-d/2}" width="${w}" height="${d}" rx="${it.kind==='chair'?Math.min(w,d)/3:1.2}"/>`;
+  let s=`<g class="it ${it.kind}${isBad?' bad':''}${isSel?' sel':''}" data-id="${esc(it.id)}" transform="translate(${cx} ${cy}) rotate(${p.r})">${shape}`;
   if(it.kind!=='rug'){
-    const bd=Math.min(it.kind==='chair'?6:8,it.d*.25);
-    switch(p.r){
-      case 0:front=[0,h,w,h];back=[0,0,w,bd];break;
-      case 90:front=[0,0,0,h];back=[w-bd,0,bd,h];break;
-      case 180:front=[0,0,w,0];back=[0,h-bd,w,bd];break;
-      default:front=[w,0,w,h];back=[0,0,bd,h];}
+    const bd=Math.min(it.kind==='chair'?6:8,d*.25);
+    if(it.id==='loveseat'||it.kind==='chair'||/sofa|couch|loveseat|recliner|chair/i.test(it.name))s+=`<rect class="back" x="${-w/2}" y="${-d/2}" width="${w}" height="${bd}"/>`;
+    s+=`<line class="front" x1="${-w/2}" y1="${d/2}" x2="${w/2}" y2="${d/2}"/>`;
   }
-  let s=`<g class="it ${it.kind}${isBad?' bad':''}${isSel?' sel':''}" data-id="${esc(it.id)}" transform="translate(${f.x} ${f.y})">${shape}`;
-  if(back&&(it.id==='loveseat'||it.kind==='chair'||/sofa|couch|loveseat|recliner|chair/i.test(it.name)))s+=`<rect class="back" x="${back[0]}" y="${back[1]}" width="${back[2]}" height="${back[3]}"/>`;
-  if(front)s+=`<line class="front" x1="${front[0]}" y1="${front[1]}" x2="${front[2]}" y2="${front[3]}"/>`;
-  // label
-  const vert=h>w*1.4;const span=vert?h:w, thick=vert?w:h;
-  const name=it.name;let size=fs*.9;
-  const need=n=>n*size*.52;
+  // label runs along the piece's longer side and is never upside down
+  const alongD=d>w*1.4;const span=alongD?d:w,thick=alongD?w:d;
+  const name=it.name;let size=fs*.9;const need=n=>n*size*.52;
   while(need(name.length)>span-3&&size>fs*.55)size-=.2;
   const fits=need(name.length)<=span-2&&thick>size*1.2;
-  const cx=w/2,cy=h/2,rot=vert?` transform="rotate(-90 ${cx} ${cy})"`:'';
-  if(fits){
-    const dims=`${fr(it.w)}×${fr(it.d)}`;const showD=thick>size*2.6;
-    s+=`<text x="${cx}" y="${showD?cy-size*.45:cy}" font-size="${size}" text-anchor="middle" dominant-baseline="middle"${rot}>${esc(name)}</text>`;
-    if(showD)s+=`<text class="d" x="${cx}" y="${cy+size*.75}" font-size="${size*.8}" text-anchor="middle" dominant-baseline="middle"${rot}>${dims}</text>`;
+  if(fits){const showD=thick>size*2.6;
+    s+=`<g transform="rotate(${textTurn(p.r,alongD)})"><text x="0" y="${showD?-size*.45:0}" font-size="${size}" text-anchor="middle" dominant-baseline="middle">${esc(name)}</text>`;
+    if(showD)s+=`<text class="d" x="0" y="${size*.75}" font-size="${size*.8}" text-anchor="middle" dominant-baseline="middle">${fr(w)}×${fr(d)}</text>`;
+    s+=`</g>`;
   }
-  return s+`<title>${esc(name)} — ${fr(it.w)}" × ${fr(it.d)}"</title></g>`;
+  return s+`<title>${esc(name)} — ${fr(w)}" × ${fr(d)}"${p.r%90?` · turned ${p.r}°`:''}</title></g>`;
 }
 
 function featSvg(f,r,fs){
@@ -546,8 +556,9 @@ function renderInspector(){
       <div class="field"><span>Clearance label</span><input type="text" id="i-cl" value="${esc(it.clearLabel||'')}" placeholder="Walkway"></div>
     </div>
     <div class="row" style="margin-top:10px">
-      <button class="btn" id="i-rl" type="button">Rotate left</button>
-      <button class="btn" id="i-rr" type="button">Rotate right</button>
+      <button class="btn" id="i-rl" type="button" aria-label="Turn 45 degrees counterclockwise">↺ 45°</button>
+      <button class="btn" id="i-rr" type="button" aria-label="Turn 45 degrees clockwise">↻ 45°</button>
+      <button class="btn" id="i-r90" type="button">Turn 90°</button>
       <button class="btn" id="i-out" type="button">Take out of room</button>
       <button class="btn danger" id="i-del" type="button">Delete item</button>
     </div>
@@ -559,7 +570,7 @@ function renderInspector(){
     $('#i-y').oninput=e=>{const v=parseFloat(e.target.value);if(!isNaN(v)){p.y=v;afterEdit()}};
     $('#i-c').oninput=e=>{const v=parseFloat(e.target.value);it.clear=isNaN(v)?0:Math.max(0,v);afterEdit()};
     $('#i-cl').oninput=e=>{it.clearLabel=e.target.value;afterEdit()};
-    $('#i-rl').onclick=()=>rotate(sel.id,1);$('#i-rr').onclick=()=>rotate(sel.id,-1);
+    $('#i-rl').onclick=()=>rotate(sel.id,-45);$('#i-rr').onclick=()=>rotate(sel.id,45);$('#i-r90').onclick=()=>rotate(sel.id,90);
     $('#i-out').onclick=()=>togglePlace(sel.id,false);
     armed($('#i-del'),()=>{const id=sel.id;S.catalog=S.catalog.filter(c=>c.id!==id);for(const k in S.rooms)for(const l of S.rooms[k].layouts)delete l.place[id];sel=null;renderAll()});
   }else{
@@ -598,10 +609,10 @@ function togglePlace(id,on){
   else{delete L.place[id];if(sel&&sel.id===id)sel=null}
   renderAll();
 }
-function rotate(id,dir){
+function rotate(id,deg){
   const p=lay().place[id],it=item(id);if(!p)return;
   const a=fp(it,p),cx=a.x+a.w/2,cy=a.y+a.h/2;
-  p.r=((p.r+90*dir)%360+360)%360;const b=fp(it,p);
+  p.r=((p.r+deg)%360+360)%360;const b=fp(it,p);
   p.x=Math.round(cx-b.w/2);p.y=Math.round(cy-b.h/2);
   renderPlan();renderStatus();renderInspector();save();
 }
@@ -637,7 +648,7 @@ document.addEventListener('keydown',e=>{
   if(sel.type==='item'){const p=lay().place[sel.id];if(!p)return;const st=e.shiftKey?6:1;
     const mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
     if(mv){p.x+=mv[0];p.y+=mv[1];e.preventDefault();renderPlan();renderStatus();renderInspector();save()}
-    else if(e.key==='r'||e.key==='R'){rotate(sel.id,e.shiftKey?1:-1)}
+    else if(e.key==='r'||e.key==='R'){rotate(sel.id,e.shiftKey?-45:45)}
     else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();togglePlace(sel.id,false)}
     else if(e.key==='Escape')select(null);
   }else{const r=room(),f=r.features.find(x=>x.id===sel.id);if(!f)return;const st=e.shiftKey?6:1;
