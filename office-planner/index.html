@@ -81,6 +81,8 @@ label.inline{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;colo
 .feat .arc{fill:none;stroke:var(--muted);stroke-width:.6;stroke-dasharray:2 1.5}
 .feat .swing{fill:var(--warn);opacity:.07}
 .feat .pt{fill:var(--panel);stroke:var(--ink);stroke-width:.7}
+.feat .pt.eth{fill:var(--accent);stroke:var(--accent)}
+.feat .eth-t{fill:var(--accent);font-family:var(--f-mono);font-weight:500;pointer-events:none}
 .feat .hit{fill:transparent}
 .feat .fz{fill:var(--warn);opacity:.07;stroke:var(--warn);stroke-opacity:.45;stroke-width:.5;stroke-dasharray:2 1.5}
 .feat .fx{fill:var(--item);stroke:var(--ink);stroke-width:.6}
@@ -198,6 +200,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
         <button class="btn" data-addf="window" type="button">+ Window</button>
         <button class="btn" data-addf="outlet" type="button">+ Outlet</button>
         <button class="btn" data-addf="switch" type="button">+ Switch</button>
+        <button class="btn" data-addf="ethernet" type="button">+ Ethernet jack</button>
         <button class="btn" data-addf="heater" type="button">+ Heater</button>
         <button class="btn" data-addf="ac" type="button">+ AC unit</button>
         <button class="btn" data-addf="panel" type="button">+ Electrical box</button>
@@ -221,12 +224,12 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
 <script>
 (function(){
 const KEY='office-move-planner-v2';
-const FEAT={door:{name:'Door',span:true},window:{name:'Window',span:true},outlet:{name:'Outlet'},switch:{name:'Light switch'},
+const FEAT={door:{name:'Door',span:true},window:{name:'Window',span:true},outlet:{name:'Outlet'},ethernet:{name:'Ethernet jack'},switch:{name:'Light switch'},
   heater:{name:'Baseboard heater',span:true,zone:6,zl:'Heater clearance'},ac:{name:'Wall AC unit',span:true,zone:24,zl:'AC airflow'},baseboard:{name:'Baseboard (unpowered)',span:true,zone:3,zl:'Baseboard'},panel:{name:'Electrical box',span:true,zone:36,zl:'Panel access'}};
 const T=5; // wall thickness drawn, inches
 
 const DEFAULT={
-  current:'new', showOld:true, sizeVer:2, roomVer:5,
+  current:'new', showOld:true, sizeVer:2, roomVer:6,
   catalog:[
     {id:'desk',name:'Desk (3× 32" monitors)',w:72,d:31,kind:'solid',clear:36,clearLabel:'Chair pull-out'},
     {id:'deskchair',name:'Desk chair',w:26,d:26,kind:'chair',clear:0,est:true},
@@ -264,9 +267,10 @@ const DEFAULT={
         {id:'n3',type:'window',wall:'N',o:97,w:36},
         {id:'n5',type:'outlet',wall:'N',o:98,w:4},
         {id:'n6',type:'outlet',wall:'N',o:108,w:4},
-        {id:'n7',type:'door',wall:'E',o:14,w:34,hinge:'end',swing:'in'},
+        {id:'n7',type:'door',wall:'E',o:12,w:20,hinge:'start',swing:'in'},
+        {id:'n22',type:'ethernet',wall:'E',o:42,w:4},
         {id:'n8',type:'window',wall:'E',o:80,w:26},
-        {id:'n9',type:'door',wall:'E',o:165,w:36,hinge:'start',swing:'out'},
+        {id:'n23',type:'ethernet',wall:'E',o:183,w:4},
         {id:'n10',type:'window',wall:'S',o:18,w:30},
         {id:'n11',type:'door',wall:'S',o:56,w:32,hinge:'end',swing:'in'},
         {id:'n12',type:'window',wall:'S',o:95,w:28},
@@ -288,11 +292,21 @@ const DEFAULT={
           mat:{x:34,y:31,r:0}, deskchair:{x:39,y:37,r:180},
           printer:{x:3,y:72,r:270},
           loveseat:{x:3,y:108,r:270}, tvstand:{x:121,y:115,r:90}, kennel:{x:3,y:227,r:180}}},
-        {name:'B: Desk on the brick wall',place:{
-          loveseat:{x:8,y:0,r:0}, tvstand:{x:22,y:128,r:180},
-          desk:{x:106,y:92,r:90}, alex:{x:114.125,y:77,r:90},
-          mat:{x:58,y:110,r:90}, deskchair:{x:76,y:115,r:270},
-          printer:{x:3,y:155,r:270}, kennel:{x:3,y:227,r:180}}},
+        {name:'B1: Brick wall, desk between window and south jack',place:{
+          desk:{x:106,y:108,r:90}, alex:{x:114.125,y:181,r:90},
+          mat:{x:58,y:126,r:90}, deskchair:{x:78,y:131,r:270},
+          loveseat:{x:3,y:20,r:270}, tvstand:{x:121,y:34,r:90},
+          printer:{x:3,y:120,r:270}, kennel:{x:3,y:227,r:180}}},
+        {name:'B2: Brick wall, desk at the north jack',place:{
+          desk:{x:106,y:34,r:90}, alex:{x:114.125,y:107,r:90},
+          mat:{x:58,y:52,r:90}, deskchair:{x:78,y:57,r:270},
+          loveseat:{x:3,y:122,r:270}, tvstand:{x:121,y:136.25,r:90},
+          printer:{x:10,y:0,r:0}, kennel:{x:3,y:227,r:180}}},
+        {name:'B3: Brick wall, desk at the south jack',place:{
+          desk:{x:106,y:147,r:90}, alex:{x:114.125,y:132,r:90},
+          mat:{x:58,y:165,r:90}, deskchair:{x:78,y:170,r:270},
+          loveseat:{x:3,y:20,r:270}, tvstand:{x:121,y:34,r:90},
+          printer:{x:3,y:110,r:270}, kennel:{x:3,y:227,r:180}}},
         {name:'C: Desk side-lit, mid-room',place:{
           loveseat:{x:3,y:30,r:270}, tvstand:{x:121,y:49,r:90},
           desk:{x:3,y:124,r:0}, alex:{x:75.5,y:124,r:0},
@@ -316,6 +330,15 @@ let S=load()||clone(DEFAULT);
   const moves={'B: Desk on the brick wall':{x:3,y:155,r:270},'C: Desk side-lit, mid-room':{x:30,y:0,r:0}};
   for(const l of S.rooms.new.layouts){if(!l.place.kennel)l.place.kennel={x:3,y:227,r:180};if(moves[l.name]&&l.place.printer)l.place.printer=clone(moves[l.name])}
   S.roomVer=5;})();
+(function(){if((S.roomVer||1)>=6)return;const n=S.rooms.new,dn=DEFAULT.rooms.new;
+  n.features=n.features.filter(f=>f.id!=='n9');
+  const fd=n.features.find(f=>f.id==='n7');if(fd)Object.assign(fd,{o:12,w:20,hinge:'start',swing:'in'});
+  for(const id of['n22','n23'])if(!n.features.some(f=>f.id===id))n.features.push(clone(dn.features.find(f=>f.id===id)));
+  const cur=n.layouts[n.active];n.layouts=n.layouts.filter(l=>l.name!=='B: Desk on the brick wall');
+  for(const l of dn.layouts)if(/^B\d/.test(l.name)&&!n.layouts.some(x=>x.name===l.name))n.layouts.push(clone(l));
+  n.layouts.sort((a,b)=>a.name==='Blank slate'?-1:b.name==='Blank slate'?1:a.name.localeCompare(b.name));
+  n.active=Math.max(0,n.layouts.indexOf(cur));
+  S.roomVer=6;})();
 // Refresh sizes that were still guesses in a saved copy when better numbers ship.
 (function(){const SIZE_VER=2;if((S.sizeVer||1)>=SIZE_VER)return;
   for(const d of DEFAULT.catalog){const c=S.catalog.find(x=>x.id===d.id);if(c&&c.est){c.w=d.w;c.d=d.d;c.name=d.name;c.est=!!d.est}}
@@ -400,7 +423,7 @@ function renderPlan(){
     h+=`<rect class="ghost" x="0" y="0" width="${o.W}" height="${o.L}"/><text class="ghost-t" x="${o.W-3}" y="${o.L-3}" text-anchor="end" font-size="${fs*.8}">Old office footprint</text>`;}
 
   // features
-  for(const f of r.features)h+=featSvg(f,r,fs);
+  for(const f of r.features)if(f.type!=='ethernet')h+=featSvg(f,r,fs);
 
   // clearances
   for(const it of S.catalog){const p=L.place[it.id];if(!p||!it.clear)continue;const[cx,cy]=ctr(it,p),c=it.clear;
@@ -413,6 +436,8 @@ function renderPlan(){
   const order={rug:0,solid:1,chair:2};
   const items=S.catalog.filter(it=>L.place[it.id]).sort((a,b)=>order[a.kind]-order[b.kind]);
   for(const it of items)h+=itemSvg(it,L.place[it.id],fs,bad.has(it.id),sel&&sel.type==='item'&&sel.id===it.id);
+
+  for(const f of r.features)if(f.type==='ethernet')h+=featSvg(f,r,fs); // jacks stay visible above furniture
 
   // gaps for selection
   if(sel&&sel.type==='item'&&L.place[sel.id]){const it=item(sel.id),f=fp(it,L.place[sel.id]);
@@ -490,7 +515,9 @@ function featSvg(f,r,fs){
     s+=`<rect class="hit" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}"/>`;
   }else{
     const p=P(f.o);const c=[p[0]+g.n[0]*2.2,p[1]+g.n[1]*2.2];
-    if(f.type==='outlet')s+=`<circle class="pt" cx="${c[0]}" cy="${c[1]}" r="2"/><line class="leaf" x1="${c[0]-.8*Math.abs(g.t[0])}" y1="${c[1]-.8*Math.abs(g.t[1])}" x2="${c[0]+.8*Math.abs(g.t[0])}" y2="${c[1]+.8*Math.abs(g.t[1])}" style="stroke-width:.5"/>`;
+    if(f.type==='ethernet'){s+=`<rect class="pt eth" x="${c[0]-2.2}" y="${c[1]-2.2}" width="4.4" height="4.4" rx=".6"/>`;
+      const lx=c[0]-g.n[0]*(T+2.2+fs*.9),ly=c[1]-g.n[1]*(T+2.2+fs*.9);s+=`<text class="eth-t" x="${lx}" y="${ly}" font-size="${fs*.6}" text-anchor="middle" dominant-baseline="middle">LAN</text>`;}
+    else if(f.type==='outlet')s+=`<circle class="pt" cx="${c[0]}" cy="${c[1]}" r="2"/><line class="leaf" x1="${c[0]-.8*Math.abs(g.t[0])}" y1="${c[1]-.8*Math.abs(g.t[1])}" x2="${c[0]+.8*Math.abs(g.t[0])}" y2="${c[1]+.8*Math.abs(g.t[1])}" style="stroke-width:.5"/>`;
     else s+=`<rect class="pt" x="${c[0]-1.6}" y="${c[1]-1.6}" width="3.2" height="3.2"/>`;
     s+=`<circle class="hit" cx="${c[0]}" cy="${c[1]}" r="5"/>`;
   }
