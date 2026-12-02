@@ -562,6 +562,32 @@ function diningAndIsland(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;i
 }
 (function(){if((S.roomVer||1)>=19)return;S.roomVer=19;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;diningAndIsland(P);
   if(S.project!=='kitchen')S.projects.kitchen.catalog=P.catalog;})();
+// Dining room sketch: hall-door wall 25'3", dining 12'6" wide, east wall 3' + foyer opening + 7'6" up to the nook wall.
+// Kitchen measurements (10'3.5", 8'6 15/16", 5'4") read from the office wall, which is the only way both sketches agree.
+function diningFromSketch(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;if(!room)return;
+  room.L=303;
+  const set=(id,props)=>{const c=P.catalog.find(x=>x.id===id);if(c)Object.assign(c,props);else P.catalog.push(Object.assign({id,kind:'solid',clear:0},props))};
+  set('k_pantry',{name:'Pantry',w:45.4,d:53.5,wall:true,est:true});
+  set('k_wall1',{name:'Wall by desk nook',w:4,d:90,wall:true});
+  set('k_wall3',{name:'Dining wall by foyer',w:4,d:36,wall:true});
+  set('k_outside',{name:'Foyer / outside this room',w:87.4,d:146.5,wall:true});
+  const op=room.features.find(f=>f.id==='kf4');if(op)op.o=64;
+  const tx=63,ty=171;
+  const place={k_pantry:{x:196,y:103,r:0},k_wall1:{x:150,y:123.5,r:0},k_wall3:{x:150,y:267,r:0},k_outside:{x:154,y:156.5,r:0},
+    k_pcab:{x:154,y:132.5,r:180},k_fridge:{x:211.4,y:28,r:90},k_upF:{x:217.4,y:28,r:90},
+    k_dtable:{x:tx,y:ty,r:90},
+    k_dch1:{x:tx-20,y:ty+5,r:270},k_dch2:{x:tx-20,y:ty+33,r:270},k_dch3:{x:tx-20,y:ty+61,r:270},
+    k_dch4:{x:tx+42,y:ty+5,r:90},k_dch5:{x:tx+42,y:ty+33,r:90},k_dch6:{x:tx+42,y:ty+61,r:90},
+    k_dch7:{x:tx+12,y:ty-20,r:0},k_dch8:{x:tx+12,y:ty+84,r:180}};
+  const full=room.layouts.find(l=>l.name===FULL_NAME);
+  for(const l of room.layouts){
+    for(const id of['k_pantry','k_wall1','k_outside'])if(l.place[id])l.place[id]=Object.assign({},place[id]);
+    if(l.place.k_wall1)l.place.k_wall3=Object.assign({},place.k_wall3);
+    delete l.place.k_wall2;if(l.place.k_desk)l.place.k_desk={x:154,y:132.5,r:180}}
+  if(full){delete full.place.k_baseE28;delete full.place.k_upE;Object.assign(full.place,place)}
+}
+(function(){if((S.roomVer||1)>=20)return;S.roomVer=20;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;diningFromSketch(P);
+  if(S.project!=='kitchen')S.projects.kitchen.catalog=P.catalog;})();
 let sel=null, drag=null;
 const $=s=>document.querySelector(s);
 const svg=$('#plan');
@@ -1026,7 +1052,7 @@ $('#copy').onclick=()=>{const txt=JSON.stringify(S);
   const fallback=()=>{const ta=$('#code');ta.value=txt;ta.focus();ta.select();toast('Code is selected in the box. Copy it from there')};
   try{navigator.clipboard.writeText(txt).then(()=>toast('Layout code copied'),fallback)}catch(e){fallback()}};
 $('#load').onclick=()=>{try{const o=JSON.parse($('#code').value);if(!valid(o))throw 0;S=o;ensureProjects();sel=null;renderAll();toast('Layout loaded')}catch(e){toast("That code didn't load. Check that you pasted all of it")}};
-armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen);diningAndIsland(S.projects.kitchen)}S.roomVer=19;sel=null;renderAll();toast('Reset to the starting layouts')});
+armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen);diningAndIsland(S.projects.kitchen);diningFromSketch(S.projects.kitchen)}S.roomVer=20;sel=null;renderAll();toast('Reset to the starting layouts')});
 
 /* ---------- 3D ---------- */
 let view='plan',T3=null,T3loading=null;
