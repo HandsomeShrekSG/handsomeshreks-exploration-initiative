@@ -538,8 +538,12 @@ function fullKitchen(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;if(!r
   if(S.project!=='kitchen')S.projects.kitchen.catalog=P.catalog;})();
 // Island, dining set and the hall-door-wall built-ins; the room runs longer to the south for the dining table.
 function diningAndIsland(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;if(!room)return;
+  // only the hall-door (exterior) wall runs longer; every interior wall keeps its sketched length,
+  // and the area past the old back wall on the pantry side is marked as outside the room
   const L=270;room.L=Math.max(room.L,L);
-  const size={k_pantry:L-128,k_wall1:L-148.5,k_wall2:L-181.5};for(const c of P.catalog)if(size[c.id])c.d=size[c.id];
+  const size={k_pantry:76,k_wall1:55.5,k_wall2:22.5};for(const c of P.catalog)if(size[c.id])c.d=size[c.id];
+  if(!P.catalog.some(c=>c.id==='k_outside'))P.catalog.push({id:'k_outside',name:'Outside this room',w:98.4,d:L-204,kind:'solid',clear:0,wall:true});
+  for(const l of room.layouts)if(l.place.k_pantry)l.place.k_outside={x:143,y:204,r:0};
   const add=[
     {id:'k_island',name:'Kitchen island',w:60,d:36,kind:'solid',clear:0},
     {id:'k_bi1',name:'Built-in bookshelf + cabinets',w:36,d:16,kind:'solid',clear:0,est:true},
@@ -556,7 +560,7 @@ function diningAndIsland(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;i
     k_dch7:{x:tx+12,y:ty-20,r:0},k_dch8:{x:tx+12,y:ty+84,r:180}};
   const lay=room.layouts.find(l=>l.name===FULL_NAME)||room.layouts[room.active];Object.assign(lay.place,place);
 }
-(function(){if((S.roomVer||1)>=18)return;S.roomVer=18;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;diningAndIsland(P);
+(function(){if((S.roomVer||1)>=19)return;S.roomVer=19;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;diningAndIsland(P);
   if(S.project!=='kitchen')S.projects.kitchen.catalog=P.catalog;})();
 let sel=null, drag=null;
 const $=s=>document.querySelector(s);
@@ -1022,7 +1026,7 @@ $('#copy').onclick=()=>{const txt=JSON.stringify(S);
   const fallback=()=>{const ta=$('#code');ta.value=txt;ta.focus();ta.select();toast('Code is selected in the box. Copy it from there')};
   try{navigator.clipboard.writeText(txt).then(()=>toast('Layout code copied'),fallback)}catch(e){fallback()}};
 $('#load').onclick=()=>{try{const o=JSON.parse($('#code').value);if(!valid(o))throw 0;S=o;ensureProjects();sel=null;renderAll();toast('Layout loaded')}catch(e){toast("That code didn't load. Check that you pasted all of it")}};
-armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen);diningAndIsland(S.projects.kitchen)}S.roomVer=18;sel=null;renderAll();toast('Reset to the starting layouts')});
+armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen);diningAndIsland(S.projects.kitchen)}S.roomVer=19;sel=null;renderAll();toast('Reset to the starting layouts')});
 
 /* ---------- 3D ---------- */
 let view='plan',T3=null,T3loading=null;
