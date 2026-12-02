@@ -470,7 +470,7 @@ function kitchenFromSketch(){
     {id:'k_pantry',name:'Pantry',w:52.4,d:76,kind:'solid',clear:0,wall:true,est:true},
     {id:'k_wall1',name:'Wall by desk nook',w:4,d:55.5,kind:'solid',clear:0,wall:true},
     {id:'k_wall2',name:'Wall behind desk nook',w:42,d:22.5,kind:'solid',clear:0,wall:true,est:true}];
-  const room={name:'Kitchen + dining',W:241.4,L:204,walls:{N:'Office wall',E:'Right wall',S:'Back wall',W:'Hall-door wall'},
+  const room={name:'Kitchen + dining',W:241.4,L:204,walls:{N:'Exterior wall (office door at left)',E:'Right wall',S:'Back wall',W:'Hall-door wall'},
     features:[{id:'kf1',type:'patch',wall:'N',o:22,w:32},{id:'kf2',type:'door',wall:'N',o:54,w:32,hinge:'start',swing:'in',label:'Door to office'},
       {id:'kf3',type:'door',wall:'W',o:59,w:32,hinge:'start',swing:'out',label:'Hall door'},{id:'kf4',type:'opening',wall:'E',o:93,w:32,label:'Opening by pantry'}],
     active:0,layouts:[{name:'From your sketch',place:{k_run12:{x:91.4,y:0,r:0},k_run5:{x:216.4,y:25,r:90},k_desk:{x:147,y:157.5,r:180},
@@ -587,6 +587,13 @@ function diningFromSketch(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;
   if(full){delete full.place.k_baseE28;delete full.place.k_upE;Object.assign(full.place,place)}
 }
 (function(){if((S.roomVer||1)>=20)return;S.roomVer=20;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;diningFromSketch(P);
+  if(S.project!=='kitchen')S.projects.kitchen.catalog=P.catalog;})();
+// Island lined up with the office door (west edge at the door's middle), 72" long; office side of the top wall named for what it is.
+function islandAtDoor(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;if(!room)return;
+  const c=P.catalog.find(x=>x.id==='k_island');if(c)c.w=72;
+  const full=room.layouts.find(l=>l.name===FULL_NAME);if(full&&full.place.k_island)full.place.k_island={x:70,y:65,r:0};
+  room.walls=room.walls||{};if(!room.walls.N||room.walls.N==='Office wall')room.walls.N='Exterior wall (office door at left)';}
+(function(){if((S.roomVer||1)>=21)return;S.roomVer=21;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;islandAtDoor(P);
   if(S.project!=='kitchen')S.projects.kitchen.catalog=P.catalog;})();
 let sel=null, drag=null;
 const $=s=>document.querySelector(s);
@@ -1052,7 +1059,7 @@ $('#copy').onclick=()=>{const txt=JSON.stringify(S);
   const fallback=()=>{const ta=$('#code');ta.value=txt;ta.focus();ta.select();toast('Code is selected in the box. Copy it from there')};
   try{navigator.clipboard.writeText(txt).then(()=>toast('Layout code copied'),fallback)}catch(e){fallback()}};
 $('#load').onclick=()=>{try{const o=JSON.parse($('#code').value);if(!valid(o))throw 0;S=o;ensureProjects();sel=null;renderAll();toast('Layout loaded')}catch(e){toast("That code didn't load. Check that you pasted all of it")}};
-armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen);diningAndIsland(S.projects.kitchen);diningFromSketch(S.projects.kitchen)}S.roomVer=20;sel=null;renderAll();toast('Reset to the starting layouts')});
+armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen);diningAndIsland(S.projects.kitchen);diningFromSketch(S.projects.kitchen);islandAtDoor(S.projects.kitchen)}S.roomVer=21;sel=null;renderAll();toast('Reset to the starting layouts')});
 
 /* ---------- 3D ---------- */
 let view='plan',T3=null,T3loading=null;
