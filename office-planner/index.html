@@ -1,4 +1,4 @@
-<title>Office Move Planner</title>
+<title>Home Layout Planner</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -25,19 +25,21 @@
   --warn:#F2895B; --warn-soft:#3B2219; --ok:#6CC28F; --ok-soft:#18301F; --caution:#E3B341; --caution-soft:#33280F; color-scheme:dark}
 
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
 button,input,select,textarea{font:inherit;color:inherit}
 .wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header.top{padding-block:14px 10px}
 header.top .wrap{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
 h1{font-family:var(--f-display);font-weight:700;font-size:1.9rem;letter-spacing:.01em;margin:0;text-wrap:balance}
-.sub{color:var(--muted);margin:0}
+.sub{color:var(--muted);margin:0;flex-basis:100%}
+.projbar{gap:6px}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding-block:0 24px}
 @media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
 
 .stage-wrap{min-width:0;display:flex;flex-direction:column;gap:10px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.tabs{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.tabs{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
 .tabs button{border:0;background:none;padding:7px 14px;cursor:pointer;font-weight:600}
 .tabs button[aria-pressed="true"]{background:var(--accent);color:var(--panel)}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-weight:600;font-size:.85rem}
@@ -154,17 +156,17 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
 </style>
 
 <header class="top"><div class="wrap">
-  <h1>Office Move Planner</h1>
-  <p class="sub">Every piece is drawn to scale, in inches. Lay out the old room, then try arrangements for the new one.</p>
+  <h1>Home Layout Planner</h1>
+  <div class="row projbar"><label class="inline" for="proj-sel">Project</label><select id="proj-sel" style="width:auto;min-width:10em"></select>
+    <button class="btn" id="proj-add" type="button">+ New project</button></div>
+  <p class="sub">Every room and piece of furniture is drawn to scale, in inches. Add a room for each space you are planning and try layouts side by side.</p>
 </div></header>
 
 <main class="app wrap">
   <section class="stage-wrap">
     <div class="bar">
-      <div class="tabs" role="group" aria-label="Room">
-        <button id="tab-old" type="button">Old office</button>
-        <button id="tab-new" type="button">New office</button>
-      </div>
+      <div class="tabs" id="roomtabs" role="group" aria-label="Room"></div>
+      <button class="btn" id="room-add" type="button">+ Add room</button>
       <span id="status" class="chip ok">No conflicts</span>
       <span id="meta" class="meta"></span>
       <div class="tabs" role="group" aria-label="View">
@@ -172,8 +174,18 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
         <button id="v-3d" type="button" aria-pressed="false">3D</button>
       </div>
       <label class="inline"><input type="checkbox" id="pathtog"> Walk path</label>
-      <label class="inline" id="ghostwrap"><input type="checkbox" id="ghost"> Show old office size</label>
+      <label class="inline" id="ghostwrap">Compare size with <select id="ghost" style="width:auto"></select></label>
     </div>
+    <form class="card" id="roomform" hidden>
+      <h2>New room</h2>
+      <div class="row" style="align-items:flex-end">
+        <div class="field" style="flex:1 1 180px"><span>Room name</span><input type="text" id="nr-name" placeholder="Primary bedroom" required></div>
+        <div class="field"><span>Width (left to right)</span><div class="ftin"><input type="number" id="nr-wft" min="1" value="12" aria-label="Width feet">ft<input type="number" id="nr-win" min="0" max="11" value="0" aria-label="Width inches">in</div></div>
+        <div class="field"><span>Length (top to bottom)</span><div class="ftin"><input type="number" id="nr-lft" min="1" value="12" aria-label="Length feet">ft<input type="number" id="nr-lin" min="0" max="11" value="0" aria-label="Length inches">in</div></div>
+      </div>
+      <p class="muted">Rooms are rectangles. Doors, windows and outlets go in afterward under "Doors, windows, fixtures". Name the walls in the Room panel so the plan matches how you think of the room.</p>
+      <div class="row"><button class="btn primary" type="submit">Add room</button><button class="btn" type="button" id="nr-cancel">Cancel</button></div>
+    </form>
     <div class="stage"><svg id="plan" xmlns="http://www.w3.org/2000/svg" aria-label="Floor plan"></svg>
       <div id="view3d" hidden>
         <div class="canvas"></div>
@@ -191,8 +203,19 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
   </section>
 
   <aside class="side">
+    <form class="card" id="projform" hidden>
+      <h2>New project</h2>
+      <div class="field"><span>Project name</span><input type="text" id="np-name" placeholder="Kitchen remodel" required></div>
+      <div class="field"><span>First room</span><input type="text" id="np-room" placeholder="Kitchen"></div>
+      <div class="grid2">
+        <div class="field"><span>Width (left to right)</span><div class="ftin"><input type="number" id="np-wft" min="2" value="12" aria-label="Width feet">ft<input type="number" id="np-win" min="0" max="11" value="0" aria-label="Width inches">in</div></div>
+        <div class="field"><span>Length (top to bottom)</span><div class="ftin"><input type="number" id="np-lft" min="2" value="12" aria-label="Length feet">ft<input type="number" id="np-lin" min="0" max="11" value="0" aria-label="Length inches">in</div></div>
+      </div>
+      <div class="row"><button class="btn primary" type="submit">Create project</button><button class="btn" type="button" id="np-cancel">Cancel</button></div>
+    </form>
     <div class="card">
       <h2>Room</h2>
+      <div class="field"><span>Room name</span><input type="text" id="room-name"></div>
       <div class="grid2">
         <div class="field"><span>Width (left to right)</span><div class="ftin"><input type="number" id="rw-ft" min="1" aria-label="Width feet">ft<input type="number" id="rw-in" min="0" max="11" aria-label="Width inches">in</div></div>
         <div class="field"><span>Length (top to bottom)</span><div class="ftin"><input type="number" id="rl-ft" min="1" aria-label="Length feet">ft<input type="number" id="rl-in" min="0" max="11" aria-label="Length inches">in</div></div>
@@ -203,6 +226,18 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
         <div class="row"><input type="text" id="lay-name" aria-label="Layout name" style="flex:1">
           <button class="btn danger" id="lay-del" type="button">Delete</button></div>
       </div>
+      <details>
+        <summary>Wall names and room settings</summary>
+        <div class="grid2" style="margin-top:8px">
+          <div class="field"><span>Top wall</span><input type="text" id="wn-N" placeholder="e.g. Window wall"></div>
+          <div class="field"><span>Right wall</span><input type="text" id="wn-E"></div>
+          <div class="field"><span>Bottom wall</span><input type="text" id="wn-S"></div>
+          <div class="field"><span>Left wall</span><input type="text" id="wn-W"></div>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="btn danger" id="room-del" type="button">Delete this room</button></div>
+        <div class="field" style="margin-top:10px"><span>Project name</span><input type="text" id="proj-name"></div>
+        <div class="row" style="margin-top:6px"><button class="btn danger" id="proj-del" type="button">Delete this project</button></div>
+      </details>
     </div>
 
     <div class="card">
@@ -223,7 +258,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
       <div id="restore" class="row"></div>
       <details>
         <summary>Add an item</summary>
-        <div class="field" style="margin-top:8px"><span>Name</span><input type="text" id="add-name" placeholder="Bookshelf"></div>
+        <div class="field" style="margin-top:8px"><span>Start from a common size (optional)</span><select id="add-preset"></select></div>
+        <div class="field" style="margin-top:6px"><span>Name</span><input type="text" id="add-name" placeholder="Bookshelf"></div>
         <div class="grid2" style="margin-top:6px">
           <div class="field"><span>Width (in)</span><input type="number" id="add-w" value="30" min="1"></div>
           <div class="field"><span>Depth (in)</span><input type="number" id="add-d" value="12" min="1"></div>
@@ -273,7 +309,7 @@ const FEAT={door:{name:'Door',span:true},window:{name:'Window',span:true},outlet
 const T=5; // wall thickness drawn, inches
 
 const DEFAULT={
-  current:'new', showOld:true, sizeVer:2, roomVer:11, showPath:true,
+  current:'new', ghost:'old', sizeVer:2, roomVer:12, showPath:true,
   catalog:[
     {id:'desk',name:'Desk (3× 32" monitors)',w:72,d:31,kind:'solid',clear:36,clearLabel:'Chair pull-out',mon:{angle:30}},
     {id:'deskchair',name:'Desk chair',w:26,d:26,kind:'chair',clear:0,est:true},
@@ -365,18 +401,18 @@ const DEFAULT={
 
 let S=load()||clone(DEFAULT);
 // Bring a saved copy's new-office fixtures and layout ideas up to date.
-(function(){if((S.roomVer||1)>=3)return;const n=S.rooms.new,dn=DEFAULT.rooms.new;
+(function(){if((S.roomVer||1)>=3)return;if(!S.rooms.new){S.roomVer=3;return}const n=S.rooms.new,dn=DEFAULT.rooms.new;
   n.features=n.features.filter(f=>f.type!=='ac').map(f=>f.type==='heater'?Object.assign(f,{type:'baseboard'}):f);
   for(const l of dn.layouts.slice(1))if(!n.layouts.some(x=>x.name===l.name))n.layouts.push(clone(l));
   if(n.walls&&n.walls.N==='Three-window end (AC)')n.walls.N='Three-window end';
   S.roomVer=3;})();
-(function(){if((S.roomVer||1)>=4)return;for(const l of S.rooms.new.layouts){delete l.place.tower;delete l.place.graychair}S.roomVer=4;})();
-(function(){if((S.roomVer||1)>=5)return;const dk=DEFAULT.catalog.find(c=>c.id==='kennel');
+(function(){if((S.roomVer||1)>=4)return;if(!S.rooms.new){S.roomVer=4;return}for(const l of S.rooms.new.layouts){delete l.place.tower;delete l.place.graychair}S.roomVer=4;})();
+(function(){if((S.roomVer||1)>=5)return;if(!S.rooms.new){S.roomVer=5;return}const dk=DEFAULT.catalog.find(c=>c.id==='kennel');
   if(!S.catalog.some(c=>c.id==='kennel'))S.catalog.push(clone(dk));
   const moves={'B: Desk on the brick wall':{x:3,y:155,r:270},'C: Desk side-lit, mid-room':{x:30,y:0,r:0}};
   for(const l of S.rooms.new.layouts){if(!l.place.kennel)l.place.kennel={x:3,y:227,r:180};if(moves[l.name]&&l.place.printer)l.place.printer=clone(moves[l.name])}
   S.roomVer=5;})();
-(function(){if((S.roomVer||1)>=6)return;const n=S.rooms.new,dn=DEFAULT.rooms.new;
+(function(){if((S.roomVer||1)>=6)return;if(!S.rooms.new){S.roomVer=6;return}const n=S.rooms.new,dn=DEFAULT.rooms.new;
   n.features=n.features.filter(f=>f.id!=='n9');
   const fd=n.features.find(f=>f.id==='n7');if(fd)Object.assign(fd,{o:12,w:20,hinge:'start',swing:'in'});
   for(const id of['n22','n23'])if(!n.features.some(f=>f.id===id))n.features.push(clone(dn.features.find(f=>f.id===id)));
@@ -388,8 +424,8 @@ let S=load()||clone(DEFAULT);
 // Put a deleted starter piece back, with its spots in the starter layouts.
 function restoreItem(id){const d=DEFAULT.catalog.find(c=>c.id===id);if(!d||S.catalog.some(c=>c.id===id))return;
   S.catalog.push(clone(d));
-  for(const k in S.rooms)for(const l of S.rooms[k].layouts){const dl=DEFAULT.rooms[k].layouts.find(x=>x.name===l.name);
-    if(dl&&dl.place[id]&&!l.place[id])l.place[id]=clone(dl.place[id])}}
+  for(const k in S.rooms){if(!DEFAULT.rooms[k])continue;for(const l of S.rooms[k].layouts){const dl=DEFAULT.rooms[k].layouts.find(x=>x.name===l.name);
+    if(dl&&dl.place[id]&&!l.place[id])l.place[id]=clone(dl.place[id])}}}
 (function(){if((S.roomVer||1)>=7)return;restoreItem('alex');S.roomVer=7;})();
 (function(){if((S.roomVer||1)>=8)return;restoreItem('kiddesk');S.roomVer=8;})();
 (function(){if((S.roomVer||1)>=9)return;const dk=S.catalog.find(c=>c.id==='desk');if(dk&&!dk.mon)dk.mon={angle:30};
@@ -397,7 +433,7 @@ function restoreItem(id){const d=DEFAULT.catalog.find(c=>c.id===id);if(!d||S.cat
   if(S.showPath===undefined)S.showPath=true;S.roomVer=9;})();
 // French door is a full 32" leaf (half of the original pair); move pieces in the starter layouts that
 // sat in its new swing, but only where they are still at their old starter spots.
-(function(){if((S.roomVer||1)>=10)return;const n=S.rooms.new;
+(function(){if((S.roomVer||1)>=10)return;if(!S.rooms.new){S.roomVer=10;return}const n=S.rooms.new;
   const d=n.features.find(f=>f.id==='n7');if(d&&d.w===20){d.w=32;d.o=12}
   const j=n.features.find(f=>f.id==='n22');if(j&&j.o===42)j.o=60;
   const moves={B1:{loveseat:[[3,20],[3,32]],tvstand:[[121,34],[121,46]]},B3:{loveseat:[[3,20],[3,32]],tvstand:[[121,34],[121,46]],kiddesk:[[66,0],[60,0]]},
@@ -405,26 +441,37 @@ function restoreItem(id){const d=DEFAULT.catalog.find(c=>c.id===id);if(!d||S.cat
   for(const l of n.layouts){const key=(l.name.match(/^(B\d):/)||[])[1];if(!key||!moves[key])continue;
     for(const id in moves[key]){const q=l.place[id],[from,to]=moves[key][id];if(q&&q.x===from[0]&&q.y===from[1]){q.x=to[0];q.y=to[1]}}}
   S.roomVer=10;})();
-(function(){if((S.roomVer||1)>=11)return;const n=S.rooms.new,dn=DEFAULT.rooms.new;
+(function(){if((S.roomVer||1)>=11)return;if(!S.rooms.new){S.roomVer=11;return}const n=S.rooms.new,dn=DEFAULT.rooms.new;
   n.features=n.features.filter(f=>f.id!=='n3'&&f.id!=='n12');
   const w8=n.features.find(f=>f.id==='n8');if(w8&&w8.sill===undefined){w8.sill=44;w8.head=74}
   for(const id of['n24','n25'])if(!n.features.some(f=>f.id===id))n.features.push(clone(dn.features.find(f=>f.id===id)));
   const fd=n.features.find(f=>f.id==='n7'),p24=n.features.find(f=>f.id==='n24');if(fd&&p24){p24.o=fd.o+fd.w;p24.w=fd.w}
   if(!S.catalog.some(c=>c.id==='rug58'))S.catalog.push(clone(DEFAULT.catalog.find(c=>c.id==='rug58')));
   S.roomVer=11;})();
+(function(){if((S.roomVer||1)>=12)return;if(S.ghost===undefined)S.ghost=S.showOld===false?'':'old';delete S.showOld;S.roomVer=12;})();
 // Refresh sizes that were still guesses in a saved copy when better numbers ship.
 (function(){const SIZE_VER=2;if((S.sizeVer||1)>=SIZE_VER)return;
   for(const d of DEFAULT.catalog){const c=S.catalog.find(x=>x.id===d.id);if(c&&c.est){c.w=d.w;c.d=d.d;c.name=d.name;c.est=!!d.est}}
   S.sizeVer=SIZE_VER;})();
+function ensureProjects(){if(S.projects&&S.projects[S.project])return;if(S.projects){S.project=Object.keys(S.projects)[0];const P=S.projects[S.project];Object.assign(S,{rooms:P.rooms,catalog:P.catalog,current:P.current,ghost:P.ghost||''});return}
+  S.projects={office:{name:'Office move',rooms:S.rooms,catalog:S.catalog,current:S.current,ghost:S.ghost},
+    kitchen:{name:'Kitchen',rooms:{kitchen:{name:'Kitchen',W:144,L:144,walls:{N:'',E:'',S:'',W:''},features:[],active:0,layouts:[{name:'Blank slate',place:{}}]}},catalog:[],current:'kitchen',ghost:''}};
+  S.project='office'}
+ensureProjects();S.roomVer=Math.max(S.roomVer||1,13);
 let sel=null, drag=null;
 const $=s=>document.querySelector(s);
 const svg=$('#plan');
 
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function load(){try{const t=localStorage.getItem(KEY);if(!t)return null;const o=JSON.parse(t);return valid(o)?o:null}catch(e){return null}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function valid(o){return o&&Array.isArray(o.catalog)&&o.rooms&&o.rooms.old&&o.rooms.new&&Array.isArray(o.rooms.old.layouts)&&Array.isArray(o.rooms.new.layouts)}
-const room=()=>S.rooms[S.current];
+// The active project's rooms and furniture live at the top of S (S.rooms, S.catalog, S.current, S.ghost);
+// S.projects holds every project, and stash() copies the active one back before saving or switching.
+function stash(){if(!S.projects||!S.projects[S.project])return;Object.assign(S.projects[S.project],{rooms:S.rooms,catalog:S.catalog,current:S.current,ghost:S.ghost})}
+function save(){stash();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function switchProject(id){if(!S.projects[id]||id===S.project)return;stash();const P=S.projects[id];
+  S.rooms=P.rooms;S.catalog=P.catalog;S.current=P.current;S.ghost=P.ghost||'';S.project=id;sel=null;renderAll();if(view==='3d')build3D(true)}
+function valid(o){return o&&Array.isArray(o.catalog)&&o.rooms&&Object.keys(o.rooms).length>0&&Object.values(o.rooms).every(r=>r&&Array.isArray(r.layouts)&&Array.isArray(r.features))}
+const room=()=>{if(!S.rooms[S.current])S.current=Object.keys(S.rooms)[0];return S.rooms[S.current]};
 const lay=()=>{const r=room();if(!r.layouts[r.active])r.active=0;return r.layouts[r.active]};
 const item=id=>S.catalog.find(c=>c.id===id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -540,8 +587,8 @@ function renderPlan(){
   h+=`<rect class="floor" x="0" y="0" width="${W}" height="${H}"/>`;
   for(let x=12;x<W;x+=12)h+=`<line class="grid" x1="${x}" y1="0" x2="${x}" y2="${H}"/>`;
   for(let y=12;y<H;y+=12)h+=`<line class="grid" x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;
-  if(S.current==='new'&&S.showOld){const o=S.rooms.old;
-    h+=`<rect class="ghost" x="0" y="0" width="${o.W}" height="${o.L}"/><text class="ghost-t" x="${o.W-3}" y="${o.L-3}" text-anchor="end" font-size="${fs*.8}">Old office footprint</text>`;}
+  const gr=S.ghost&&S.ghost!==S.current?S.rooms[S.ghost]:null;
+  if(gr){h+=`<rect class="ghost" x="0" y="0" width="${gr.W}" height="${gr.L}"/><text class="ghost-t" x="${Math.min(gr.W,W)-3}" y="${Math.min(gr.L,H)-3}" text-anchor="end" font-size="${fs*.8}">${esc(gr.name)} footprint</text>`;}
 
   // features
   for(const f of r.features)if(f.type!=='ethernet')h+=featSvg(f,r,fs);
@@ -677,9 +724,14 @@ function renderStatus(){
 
 function renderRoomCard(){
   const r=room();
-  $('#tab-old').setAttribute('aria-pressed',S.current==='old');
-  $('#tab-new').setAttribute('aria-pressed',S.current==='new');
-  $('#ghostwrap').hidden=S.current!=='new';$('#ghost').checked=!!S.showOld;
+  const keys=Object.keys(S.rooms);
+  $('#roomtabs').innerHTML=keys.map(k=>`<button type="button" data-room="${esc(k)}" aria-pressed="${k===S.current}">${esc(S.rooms[k].name)}</button>`).join('');
+  $('#roomtabs').querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{S.current=b.dataset.room;sel=null;renderAll();if(view==='3d')build3D(true)});
+  $('#ghostwrap').hidden=keys.length<2;
+  $('#ghost').innerHTML='<option value="">nothing</option>'+keys.filter(k=>k!==S.current).map(k=>`<option value="${esc(k)}"${k===S.ghost?' selected':''}>${esc(S.rooms[k].name)}</option>`).join('');
+  $('#room-name').value=r.name;
+  for(const w of['N','E','S','W'])$('#wn-'+w).value=(r.walls||{})[w]||'';
+  $('#room-del').disabled=keys.length<2;
   $('#rw-ft').value=Math.floor(r.W/12);$('#rw-in').value=r.W%12;
   $('#rl-ft').value=Math.floor(r.L/12);$('#rl-in').value=r.L%12;
   $('#layout-sel').innerHTML=r.layouts.map((l,i)=>`<option value="${i}"${i===r.active?' selected':''}>${esc(l.name)}</option>`).join('');
@@ -688,11 +740,11 @@ function renderRoomCard(){
 }
 
 function renderLists(){
-  const gone=DEFAULT.catalog.filter(d=>!S.catalog.some(c=>c.id===d.id));
+  const gone=S.project==='office'?DEFAULT.catalog.filter(d=>!S.catalog.some(c=>c.id===d.id)):[];
   $('#restore').innerHTML=gone.length?`<span class="muted">Removed:</span>`+gone.map(d=>`<button class="btn" type="button" data-restore="${esc(d.id)}">Restore ${esc(d.name)}</button>`).join(''):'';
   $('#restore').querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>{const d=DEFAULT.catalog.find(c=>c.id===b.dataset.restore);restoreItem(d.id);renderAll();toast(`${d.name} is back`)});
   const L=lay();
-  $('#furn').innerHTML=S.catalog.map(it=>`<li data-id="${esc(it.id)}" class="${sel&&sel.type==='item'&&sel.id===it.id?'on':''}">
+  $('#furn').innerHTML=S.catalog.slice().sort((a,b)=>(!L.place[a.id])-(!L.place[b.id])).map(it=>`<li data-id="${esc(it.id)}" class="${sel&&sel.type==='item'&&sel.id===it.id?'on':''}">
     <input type="checkbox" ${L.place[it.id]?'checked':''} aria-label="Put ${esc(it.name)} in this room">
     <span class="nm">${esc(it.name)}${it.est?'<span class="est">est.</span>':''}</span>
     <span class="sz">${fr(it.w)}×${fr(it.d)}"</span></li>`).join('');
@@ -768,13 +820,17 @@ function renderInspector(){
 function armed(btn,fn){let t;btn.onclick=()=>{if(btn.classList.contains('armed')){clearTimeout(t);fn()}else{btn.classList.add('armed');const old=btn.textContent;btn.textContent='Click again to confirm';t=setTimeout(()=>{btn.classList.remove('armed');btn.textContent=old},2500)}}}
 
 function afterEdit(lists){renderPlan();renderStatus();if(lists)renderLists();else renderLists();save()}
-function renderAll(){renderRoomCard();renderPlan();renderStatus();renderLists();renderInspector();save()}
+function renderAll(){renderProjects();renderRoomCard();renderPlan();renderStatus();renderLists();renderInspector();save()}
 
 /* ---------- actions ---------- */
 function select(type,id){sel=type?{type,id}:null;renderPlan();renderLists();renderInspector()}
 function togglePlace(id,on){
   const L=lay(),r=room(),it=item(id);
-  if(on){const w=it.w,d=it.d;L.place[id]={x:Math.round(r.W/2-w/2),y:Math.round(r.L/2-d/2),r:0};sel={type:'item',id}}
+  if(on){const w=it.w,d=it.d;let spot={x:Math.round(r.W/2-w/2),y:Math.round(r.L/2-d/2),r:0};
+    if(it.kind!=='rug'){const others=S.catalog.filter(c=>c.id!==id&&L.place[c.id]&&c.kind!=='rug').map(c=>poly(c,L.place[c.id]));
+      const fixed=r.features.map(f=>swingRect(f,r)||zoneRect(f,r)).filter(Boolean).map(rpoly);
+      search:for(let y=0;y+d<=r.L;y+=6)for(let x=0;x+w<=r.W;x+=6){const q={x,y,r:0},P=poly(it,q);if(others.some(o=>pov(P,o))||fixed.some(o=>pov(P,o)))continue;spot=q;break search}}
+    L.place[id]=spot;sel={type:'item',id}}
   else{delete L.place[id];if(sel&&sel.id===id)sel=null}
   renderAll();
 }
@@ -826,9 +882,27 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Escape')select(null);}
 });
 
-$('#tab-old').onclick=()=>{S.current='old';sel=null;renderAll()};
-$('#tab-new').onclick=()=>{S.current='new';sel=null;renderAll()};
-$('#ghost').onchange=e=>{S.showOld=e.target.checked;renderPlan();save()};
+$('#ghost').onchange=e=>{S.ghost=e.target.value;renderPlan();save()};
+$('#room-add').onclick=()=>{const f=$('#roomform');f.hidden=!f.hidden;if(!f.hidden)$('#nr-name').focus()};
+$('#nr-cancel').onclick=()=>{$('#roomform').hidden=true};
+$('#roomform').onsubmit=e=>{e.preventDefault();const v=id=>parseFloat($(id).value)||0;
+  const W=v('#nr-wft')*12+v('#nr-win'),L=v('#nr-lft')*12+v('#nr-lin'),name=$('#nr-name').value.trim()||'New room';
+  if(W<24||L<24){toast('Rooms need to be at least 2 feet each way');return}
+  const id=uid('r');S.rooms[id]={name,W,L,walls:{N:'',E:'',S:'',W:''},features:[],active:0,layouts:[{name:'Blank slate',place:{}}]};
+  S.current=id;sel=null;$('#roomform').hidden=true;$('#nr-name').value='';renderAll();if(view==='3d')build3D(true);toast(`${name} added`)};
+$('#room-name').oninput=e=>{room().name=e.target.value||'Room';const b=$(`#roomtabs [data-room="${CSS.escape(S.current)}"]`);if(b)b.textContent=room().name;save()};
+for(const w of['N','E','S','W'])$('#wn-'+w).oninput=e=>{const r=room();r.walls=r.walls||{};r.walls[w]=e.target.value;renderPlan();renderLists();save()};
+armed($('#room-del'),()=>{const keys=Object.keys(S.rooms);if(keys.length<2)return;const gone=room().name;delete S.rooms[S.current];if(S.ghost===S.current)S.ghost='';
+  S.current=Object.keys(S.rooms)[0];sel=null;renderAll();if(view==='3d')build3D(true);toast(`${gone} deleted`)});
+const PRESETS=[['Queen bed',60,80,'solid'],['King bed',76,80,'solid'],['Full bed',54,75,'solid'],['Twin bed',38,75,'solid'],['Crib',28,52,'solid'],
+  ['Nightstand',20,16,'solid'],['Dresser',60,18,'solid'],['Chest of drawers',36,18,'solid'],['Sofa (3 seat)',84,36,'solid'],['Armchair',32,34,'solid'],
+  ['Coffee table',48,24,'solid'],['Dining table (6)',72,36,'solid'],['Dining chair',18,20,'chair'],['Bookshelf',30,12,'solid'],['Desk',48,24,'solid'],
+  ['Office chair',26,26,'chair'],['Washer',27,30,'solid'],['Dryer',27,30,'solid'],['Refrigerator',36,30,'solid'],['Area rug 5×8',96,60,'rug'],['Area rug 8×10',120,96,'rug'],
+  ['Base cabinet 24"',24,24,'solid'],['Base cabinet 36"',36,24,'solid'],['Sink base cabinet 36"',36,24,'solid'],['Pantry cabinet',24,24,'solid'],
+  ['Kitchen island',72,36,'solid'],['Range / stove 30"',30,26,'solid'],['Dishwasher',24,24,'solid'],['Refrigerator (counter depth)',36,25,'solid'],
+  ['Kitchen table (4)',48,30,'solid'],['Bar stool',16,16,'chair']];
+$('#add-preset').innerHTML='<option value="">Custom size</option>'+PRESETS.map((q,i)=>`<option value="${i}">${q[0]} (${q[1]}×${q[2]}")</option>`).join('');
+$('#add-preset').onchange=e=>{const q=PRESETS[+e.target.value];if(!q)return;$('#add-name').value=q[0];$('#add-w').value=q[1];$('#add-d').value=q[2];$('#add-kind').value=q[3]};
 const dimIn=()=>{const r=room();const v=id=>parseFloat($(id).value)||0;
   const W=v('#rw-ft')*12+v('#rw-in'),L=v('#rl-ft')*12+v('#rl-in');if(W>=24&&L>=24){r.W=W;r.L=L;renderPlan();renderStatus();save()}};
 ['#rw-ft','#rw-in','#rl-ft','#rl-in'].forEach(id=>$(id).oninput=dimIn);
@@ -845,8 +919,8 @@ document.querySelectorAll('[data-addf]').forEach(b=>b.onclick=()=>{const r=room(
 $('#copy').onclick=()=>{const txt=JSON.stringify(S);
   const fallback=()=>{const ta=$('#code');ta.value=txt;ta.focus();ta.select();toast('Code is selected in the box. Copy it from there')};
   try{navigator.clipboard.writeText(txt).then(()=>toast('Layout code copied'),fallback)}catch(e){fallback()}};
-$('#load').onclick=()=>{try{const o=JSON.parse($('#code').value);if(!valid(o))throw 0;S=o;sel=null;renderAll();toast('Layout loaded')}catch(e){toast("That code didn't load. Check that you pasted all of it")}};
-armed($('#reset'),()=>{S=clone(DEFAULT);sel=null;renderAll();toast('Reset to the starting layouts')});
+$('#load').onclick=()=>{try{const o=JSON.parse($('#code').value);if(!valid(o))throw 0;S=o;ensureProjects();sel=null;renderAll();toast('Layout loaded')}catch(e){toast("That code didn't load. Check that you pasted all of it")}};
+armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();sel=null;renderAll();toast('Reset to the starting layouts')});
 
 /* ---------- 3D ---------- */
 let view='plan',T3=null,T3loading=null;
@@ -918,7 +992,7 @@ function model(it){
     const c=panel();c.position.set(0,y0+mh/2,z0);g.add(c);addB(g,2,y0-30,1.5,0,30,z0-1.2,black);addB(g,9,.5,7,0,30,z0,black);
     for(const sd of[-1,1]){const piv=new THREE.Group();piv.position.set(sd*mw/2,y0+mh/2,z0);piv.rotation.y=sd<0?a:-a;const pn=panel();pn.position.x=sd*mw/2;piv.add(pn);g.add(piv);
       const sx=sd*(mw/2+mw/2*Math.cos(a)),sz=z0+mw/2*Math.sin(a);addB(g,9,.5,7,sx,30,sz,black);addB(g,2,y0-30,1.5,sx,30,sz-1.2,black)}}
-  else if(it.kind==='chair'){const c=id==='deskchair'?black:M(0x9a9a98);
+  else if(it.kind==='chair'&&!/stool/i.test(it.name)){const c=id==='deskchair'?black:M(0x9a9a98);
     const base=new THREE.Mesh(new THREE.CylinderGeometry(12,12,1.5,20),black);base.position.y=2.5;base.castShadow=true;g.add(base);
     const post=new THREE.Mesh(new THREE.CylinderGeometry(1,1,14,10),black);post.position.y=10;g.add(post);
     addB(g,Math.min(w,20),3.5,Math.min(d,19),0,16,1,c);addB(g,Math.min(w,19),21,2,0,21,-d/2+3,c);}
@@ -938,6 +1012,20 @@ function model(it){
       addB(g,cw,1,d,x,0,0,M(0x3b3f43));const shell=addB(g,cw,26,d,x,0,0,M(0x5b6166,{transparent:true,opacity:.18}));shell.castShadow=false;
       const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(cw,26,d)),new THREE.LineBasicMaterial({color:0x30353a}));ed.position.set(x,13,0);g.add(ed);
       for(let b=1;b<8;b++){const bar=boxMesh(.25,26,.25,M(0x30353a));bar.position.set(x-cw/2+b*cw/8,13,d/2);g.add(bar)}}}
+  else if(/\bbed\b|crib/i.test(it.name)){addB(g,w,12,d,0,0,0,wood);addB(g,w-2,10,d-4,0,12,1,white);addB(g,w-8,3,14,0,22,-d/2+10,M(0xdfe3e6));addB(g,w,/crib/i.test(it.name)?38:46,3,0,0,-d/2+1.5,wood)}
+  else if(/sofa|couch|loveseat|sectional/i.test(it.name)){addB(g,w,15,d,0,2,0,fab);addB(g,w-12,20,9,0,17,-d/2+4.5,fab);for(const sd of[-1,1])addB(g,6,24,d,sd*(w/2-3),2,0,fab)}
+  else if(/armchair|recliner/i.test(it.name)){addB(g,w,16,d,0,2,0,fab);addB(g,w-8,22,8,0,18,-d/2+4,fab);for(const sd of[-1,1])addB(g,5,24,d,sd*(w/2-2.5),2,0,fab)}
+  else if(/table|desk/i.test(it.name)){const h=/coffee/i.test(it.name)?17:/side|end/i.test(it.name)?24:29;addB(g,w,1.25,d,0,h-1.25,0,wood);for(const sx of[-1,1])for(const sz of[-1,1])addB(g,2,h-1.25,2,sx*(w/2-2),0,sz*(d/2-2),wood)}
+  else if(/shelf|bookcase/i.test(it.name)){addB(g,w,72,d,0,0,0,wood);for(const y of[12,24,36,48,60])addB(g,w-2,.75,.3,0,y,d/2,M(0x2c1f17))}
+  else if(/pantry/i.test(it.name)){addB(g,w,84,d,0,0,0,M(0xe9e6df));addB(g,.3,80,.3,0,2,d/2,M(0x9a958c))}
+  else if(/base cabinet|sink|island|counter|dishwasher|range|stove/i.test(it.name)){const dark=/range|stove/i.test(it.name);
+    addB(g,w,34.5,d,0,0,0,dark?M(0x2f3236,{roughness:.4,metalness:.4}):/dishwasher/i.test(it.name)?M(0xc9ccd0,{metalness:.4,roughness:.4}):M(0xe9e6df));
+    addB(g,w+(dark?0:1),1.5,d+(dark?0:1),0,34.5,dark?0:.5,dark?M(0x1c1d1f):M(0x8f8a82,{roughness:.5}));
+    if(/sink/i.test(it.name))addB(g,Math.min(30,w-6),.4,16,0,36,0,M(0xb8bcc0,{metalness:.6,roughness:.3}))}
+  else if(/stool/i.test(it.name)){const c=new THREE.Mesh(new THREE.CylinderGeometry(7,7,2,16),wood);c.position.y=29;c.castShadow=true;g.add(c);for(const sx of[-1,1])for(const sz of[-1,1])addB(g,1,29,1,sx*5,0,sz*5,black)}
+  else if(/dresser|chest|nightstand|cabinet/i.test(it.name)){const h=/nightstand/i.test(it.name)?26:/chest/i.test(it.name)?44:34;addB(g,w,h,d,0,0,0,wood);for(let y=6;y<h-2;y+=8)addB(g,w-2,.3,.3,0,y,d/2,M(0x2c1f17))}
+  else if(/fridge|refrigerator/i.test(it.name)){addB(g,w,70,d,0,0,0,M(0xd9dcdf,{roughness:.4,metalness:.3}))}
+  else if(/washer|dryer/i.test(it.name)){addB(g,w,38,d,0,0,0,M(0xf4f4f4,{roughness:.5}))}
   else{const h={solid:30,chair:36,rug:.3}[it.kind]||30;addB(g,w,h,d,0,0,0,M(0xc9c6bf))}
   return g;
 }
@@ -962,7 +1050,7 @@ function camView(kind){if(!T3)return;const r=room(),L=lay(),{camera,controls}=T3
     camera.position.set(g.o[0]+g.t[0]*m+g.n[0]*8,64,g.o[1]+g.t[1]*m+g.n[1]*8);controls.target.set(W/2,36,D/2)}
   else if(kind==='desk'){const it=item('desk'),p=L.place.desk;if(!it||!p)return camView('corner');const at=toWorld(it,p,[[0,it.d/2+16]])[0],look=toWorld(it,p,[[0,-it.d/2]])[0];
     camera.position.set(at[0],46,at[1]);controls.target.set(look[0],40,look[1])}
-  else{camera.position.set(W+D*.55,D*.9,D*1.05);controls.target.set(W/2,18,D/2)}
+  else{const E=Math.max(W,D)*.8+60;camera.position.set(W/2+E*.85,E*.85,D/2+E*.95);controls.target.set(W/2,18,D/2)}
   controls.update()}
 function setView(v){view=v;$('#v-plan').setAttribute('aria-pressed',v==='plan');$('#v-3d').setAttribute('aria-pressed',v==='3d');
   svg.hidden=v!=='plan';$('#view3d').hidden=v!=='3d';const msg=$('#view3d .v3-msg');
@@ -971,6 +1059,22 @@ function setView(v){view=v;$('#v-plan').setAttribute('aria-pressed',v==='plan');
 $('#v-plan').onclick=()=>setView('plan');$('#v-3d').onclick=()=>setView('3d');
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>camView(b.dataset.cam));
 $('#pathtog').checked=!!S.showPath;$('#pathtog').onchange=e=>{S.showPath=e.target.checked;renderPlan();renderStatus();save()};
+
+function renderProjects(){const sel2=$('#proj-sel');
+  sel2.innerHTML=Object.keys(S.projects).map(k=>`<option value="${esc(k)}"${k===S.project?' selected':''}>${esc(S.projects[k].name)}</option>`).join('');
+  $('#proj-name').value=S.projects[S.project].name;$('#proj-del').disabled=Object.keys(S.projects).length<2}
+$('#proj-sel').onchange=e=>switchProject(e.target.value);
+$('#proj-add').onclick=()=>{const f=$('#projform');f.hidden=!f.hidden;if(!f.hidden)$('#np-name').focus()};
+$('#np-cancel').onclick=()=>{$('#projform').hidden=true};
+$('#projform').onsubmit=e=>{e.preventDefault();const v=id=>parseFloat($(id).value)||0;
+  const W=v('#np-wft')*12+v('#np-win'),L=v('#np-lft')*12+v('#np-lin'),name=$('#np-name').value.trim()||'New project',rn=$('#np-room').value.trim()||'Room 1';
+  if(W<24||L<24){toast('Rooms need to be at least 2 feet each way');return}
+  const pid=uid('p'),rid=uid('r');stash();
+  S.projects[pid]={name,rooms:{[rid]:{name:rn,W,L,walls:{N:'',E:'',S:'',W:''},features:[],active:0,layouts:[{name:'Blank slate',place:{}}]}},catalog:[],current:rid,ghost:''};
+  $('#projform').hidden=true;$('#np-name').value='';$('#np-room').value='';switchProject(pid);toast(`${name} created`)};
+$('#proj-name').oninput=e=>{S.projects[S.project].name=e.target.value||'Project';const o=$('#proj-sel').selectedOptions[0];if(o)o.textContent=S.projects[S.project].name;save()};
+armed($('#proj-del'),()=>{const keys=Object.keys(S.projects);if(keys.length<2)return;const gone=S.projects[S.project].name,old=S.project;
+  const next=keys.find(k=>k!==old);switchProject(next);delete S.projects[old];renderProjects();save();toast(`${gone} deleted`)});
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2200)}
 
