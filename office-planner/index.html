@@ -86,6 +86,11 @@ label.inline{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;colo
 .feat .pt.eth{fill:var(--accent);stroke:var(--accent)}
 .feat .eth-t{fill:var(--accent);font-family:var(--f-mono);font-weight:500;pointer-events:none}
 .feat .hit{fill:transparent}
+.feat .opn{fill:none;stroke:var(--muted);stroke-width:.5;stroke-dasharray:2 1.5}
+.feat.sel .opn{stroke:var(--accent);stroke-width:1.2}
+.it.wallblk .shape{fill:var(--wall);stroke:var(--wall)}
+.it.wallblk text{fill:var(--panel)}
+.it.wallblk text.d{fill:var(--panel);opacity:.8}
 .feat .dry{fill:var(--line);stroke:var(--wall);stroke-width:.5}
 .feat.sel .dry{stroke:var(--accent);stroke-width:1.2}
 .feat .fz{fill:var(--warn);opacity:.07;stroke:var(--warn);stroke-opacity:.45;stroke-width:.5;stroke-dasharray:2 1.5}
@@ -281,6 +286,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
         <button class="btn" data-addf="switch" type="button">+ Switch</button>
         <button class="btn" data-addf="ethernet" type="button">+ Ethernet jack</button>
         <button class="btn" data-addf="patch" type="button">+ Drywall section</button>
+        <button class="btn" data-addf="opening" type="button">+ Opening</button>
         <button class="btn" data-addf="heater" type="button">+ Heater</button>
         <button class="btn" data-addf="ac" type="button">+ AC unit</button>
         <button class="btn" data-addf="panel" type="button">+ Electrical box</button>
@@ -304,7 +310,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
 <script>
 (function(){
 const KEY='office-move-planner-v2';
-const FEAT={door:{name:'Door',span:true},window:{name:'Window',span:true},outlet:{name:'Outlet'},patch:{name:'Drywall section',span:true},ethernet:{name:'Ethernet jack'},switch:{name:'Light switch'},
+const FEAT={door:{name:'Door',span:true},window:{name:'Window',span:true},outlet:{name:'Outlet'},patch:{name:'Drywall section',span:true},opening:{name:'Opening (no door)',span:true},ethernet:{name:'Ethernet jack'},switch:{name:'Light switch'},
   heater:{name:'Baseboard heater',span:true,zone:6,zl:'Heater clearance'},ac:{name:'Wall AC unit',span:true,zone:24,zl:'AC airflow'},baseboard:{name:'Baseboard (unpowered)',span:true,zone:3,zl:'Baseboard'},panel:{name:'Electrical box',span:true,zone:36,zl:'Panel access'}};
 const T=5; // wall thickness drawn, inches
 
@@ -453,11 +459,34 @@ function restoreItem(id){const d=DEFAULT.catalog.find(c=>c.id===id);if(!d||S.cat
 (function(){const SIZE_VER=2;if((S.sizeVer||1)>=SIZE_VER)return;
   for(const d of DEFAULT.catalog){const c=S.catalog.find(x=>x.id===d.id);if(c&&c.est){c.w=d.w;c.d=d.d;c.name=d.name;c.est=!!d.est}}
   S.sizeVer=SIZE_VER;})();
+// Kitchen + dining, from the hand sketch (inches; x from the hall-door wall, y from the office wall).
+function kitchenFromSketch(){
+  const catalog=[
+    {id:'k_run12',name:'Counter run 12\' 6"',w:150,d:25,kind:'solid',clear:0},
+    {id:'k_run5',name:'Counter run 5\' 4"',w:64,d:25,kind:'solid',clear:0},
+    {id:'k_desk',name:'Built-in desk + shelves',w:42,d:24,kind:'solid',clear:0,est:true},
+    {id:'k_pantry',name:'Pantry',w:52.4,d:76,kind:'solid',clear:0,wall:true,est:true},
+    {id:'k_wall1',name:'Wall by desk nook',w:4,d:55.5,kind:'solid',clear:0,wall:true},
+    {id:'k_wall2',name:'Wall behind desk nook',w:42,d:22.5,kind:'solid',clear:0,wall:true,est:true}];
+  const room={name:'Kitchen + dining',W:241.4,L:204,walls:{N:'Office wall',E:'Right wall',S:'Back wall',W:'Hall-door wall'},
+    features:[{id:'kf1',type:'patch',wall:'N',o:22,w:32},{id:'kf2',type:'door',wall:'N',o:54,w:32,hinge:'start',swing:'in',label:'Door to office'},
+      {id:'kf3',type:'door',wall:'W',o:59,w:32,hinge:'start',swing:'out',label:'Hall door'},{id:'kf4',type:'opening',wall:'E',o:93,w:32,label:'Opening by pantry'}],
+    active:0,layouts:[{name:'From your sketch',place:{k_run12:{x:91.4,y:0,r:0},k_run5:{x:216.4,y:25,r:90},k_desk:{x:147,y:157.5,r:180},
+      k_pantry:{x:189,y:128,r:0},k_wall1:{x:143,y:148.5,r:0},k_wall2:{x:147,y:181.5,r:0}}}]};
+  return{catalog,room};
+}
 function ensureProjects(){if(S.projects&&S.projects[S.project])return;if(S.projects){S.project=Object.keys(S.projects)[0];const P=S.projects[S.project];Object.assign(S,{rooms:P.rooms,catalog:P.catalog,current:P.current,ghost:P.ghost||''});return}
   S.projects={office:{name:'Office move',rooms:S.rooms,catalog:S.catalog,current:S.current,ghost:S.ghost},
     kitchen:{name:'Kitchen',rooms:{kitchen:{name:'Kitchen',W:144,L:144,walls:{N:'',E:'',S:'',W:''},features:[],active:0,layouts:[{name:'Blank slate',place:{}}]}},catalog:[],current:'kitchen',ghost:''}};
   S.project='office'}
 ensureProjects();S.roomVer=Math.max(S.roomVer||1,13);
+// Replace the blank kitchen placeholder with the sketched kitchen (or add it beside rooms already set up).
+(function(){if((S.roomVer||1)>=14)return;S.roomVer=14;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;
+  const k=kitchenFromSketch(),ids=Object.keys(P.rooms),r0=P.rooms[ids[0]];
+  const blank=ids.length===1&&r0&&r0.W===144&&r0.L===144&&!r0.features.length&&r0.layouts.every(l=>!Object.keys(l.place).length);
+  if(blank){P.rooms={kitchen:k.room};P.current='kitchen'}else{P.rooms.kitchen_sketch=k.room}
+  for(const c of k.catalog)if(!P.catalog.some(x=>x.id===c.id))P.catalog.push(c);
+  if(S.project!=='kitchen'){S.projects.kitchen.rooms=P.rooms;S.projects.kitchen.catalog=P.catalog;S.projects.kitchen.current=P.current}})();
 let sel=null, drag=null;
 const $=s=>document.querySelector(s);
 const svg=$('#plan');
@@ -509,7 +538,7 @@ function featLabel(f){return f.label||featName(f)}
 let PATHS=[];
 function computePaths(){
   const r=room(),L=lay();if(!S.showPath)return[];
-  const doors=r.features.filter(f=>f.type==='door');if(doors.length<2)return[];
+  const doors=r.features.filter(f=>f.type==='door'||(f.type==='opening'&&f.w<=48));if(doors.length<2)return[];
   const res=2,nx=Math.ceil(r.W/res),ny=Math.ceil(r.L/res),N=nx*ny;
   const obs=S.catalog.filter(it=>L.place[it.id]&&it.kind!=='rug').map(it=>({name:it.name,P:poly(it,L.place[it.id])}));
   const appr=doors.map(f=>inRect(f,r,30));
@@ -563,9 +592,9 @@ function issues(){
     if(pov(a.f,b.f))out.push({ids:[a.it.id,b.it.id],text:`${a.it.name} overlaps ${b.it.name}`});
   }
   for(const f of r.features){const s0=swingRect(f,r);if(!s0)continue;const s=rpoly(s0);
-    for(const a of pl){if(a.it.kind!=='solid')continue;if(pov(a.f,s))out.push({ids:[a.it.id],text:`${a.it.name} is in the door's swing`})}}
+    for(const a of pl){if(a.it.kind!=='solid'||a.it.wall)continue;if(pov(a.f,s))out.push({ids:[a.it.id],text:`${a.it.name} is in the door's swing`})}}
   for(const f of r.features){const z0=zoneRect(f,r);if(!z0)continue;const z=rpoly(z0);
-    for(const a of pl){if(a.it.kind!=='solid')continue;if(pov(a.f,z))out.push({ids:[a.it.id],text:`${a.it.name} is inside the ${FEAT[f.type].zl.toLowerCase()} zone`})}}
+    for(const a of pl){if(a.it.kind!=='solid'||a.it.wall)continue;if(pov(a.f,z))out.push({ids:[a.it.id],text:`${a.it.name} is inside the ${FEAT[f.type].zl.toLowerCase()} zone`})}}
   for(const a of pl){const c=clearPoly(a.it,a.p);if(!c)continue;const lbl=a.it.clearLabel||'Clearance';
     if(outside(c,r))out.push({ids:[a.it.id],zone:a.it.id,text:`${a.it.name}: ${lbl.toLowerCase()} space runs into the wall`});
     for(const b of pl){if(b===a||b.it.kind!=='solid')continue;
@@ -635,7 +664,7 @@ function renderPlan(){
 function itemSvg(it,p,fs,isBad,isSel){
   const w=it.w,d=it.d,[cx,cy]=ctr(it,p);
   const shape=`<rect class="shape" x="${-w/2}" y="${-d/2}" width="${w}" height="${d}" rx="${it.kind==='chair'?Math.min(w,d)/3:1.2}"/>`;
-  let s=`<g class="it ${it.kind}${isBad?' bad':''}${isSel?' sel':''}" data-id="${esc(it.id)}" transform="translate(${cx} ${cy}) rotate(${p.r})">${shape}`;
+  let s=`<g class="it ${it.kind}${it.wall?' wallblk':''}${isBad?' bad':''}${isSel?' sel':''}" data-id="${esc(it.id)}" transform="translate(${cx} ${cy}) rotate(${p.r})">${shape}`;
   if(it.kind!=='rug'){
     const bd=Math.min(it.kind==='chair'?6:8,d*.25);
     if(it.id==='loveseat'||it.kind==='chair'||/sofa|couch|loveseat|recliner|chair/i.test(it.name))s+=`<rect class="back" x="${-w/2}" y="${-d/2}" width="${w}" height="${bd}"/>`;
@@ -663,7 +692,8 @@ function featSvg(f,r,fs){
   const band=(a,b)=>{const p1=P(a),p2=P(b);const nx=-g.n[0],ny=-g.n[1];
     const xs=[p1[0],p2[0],p1[0]+nx*T,p2[0]+nx*T],ys=[p1[1],p2[1],p1[1]+ny*T,p2[1]+ny*T];
     const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}};
-  if(f.type==='patch'){const b=band(f.o,f.o+f.w);s+=`<rect class="dry" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/><rect class="hit" x="${b.x}" y="${b.y-1}" width="${b.w}" height="${b.h+2}"/>`;}
+  if(f.type==='opening'){const b=band(f.o,f.o+f.w);s+=`<rect class="gapr" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/><rect class="opn" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/><rect class="hit" x="${b.x}" y="${b.y-1}" width="${b.w}" height="${b.h+2}"/>`;}
+  else if(f.type==='patch'){const b=band(f.o,f.o+f.w);s+=`<rect class="dry" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/><rect class="hit" x="${b.x}" y="${b.y-1}" width="${b.w}" height="${b.h+2}"/>`;}
   else if(f.type==='door'||f.type==='window'){
     const b=band(f.o,f.o+f.w);
     if(f.type==='door'){
@@ -715,7 +745,7 @@ function renderStatus(){
   const ul=$('#issues');
   ul.innerHTML=iss.length?iss.map((i,k)=>`<li data-k="${k}">${esc(i.text)}</li>`).join(''):'<li class="okmsg">Nothing overlaps, nothing blocks a door, and every piece has its clearance.</li>';
   ul.querySelectorAll('li[data-k]').forEach(li=>li.onclick=()=>{select('item',iss[+li.dataset.k].ids[0])});
-  const doors=r.features.filter(f=>f.type==='door').length;
+  const doors=r.features.filter(f=>f.type==='door'||(f.type==='opening'&&f.w<=48)).length;
   $('#paths').innerHTML=!S.showPath?'':doors<2?'<li class="path ok">Walk path needs two doors in the room.</li>':PATHS.map(pa=>{
     if(pa.blocked)return `<li class="path bad">${esc(pa.name)}: no way through that's at least 18" wide.</li>`;
     const c=pathCls(pa.w),why=c==='ok'?'comfortable':c==='tight'?'passable, but under the 36" comfort width':'a squeeze. Aim for at least 28"';
@@ -920,7 +950,7 @@ $('#copy').onclick=()=>{const txt=JSON.stringify(S);
   const fallback=()=>{const ta=$('#code');ta.value=txt;ta.focus();ta.select();toast('Code is selected in the box. Copy it from there')};
   try{navigator.clipboard.writeText(txt).then(()=>toast('Layout code copied'),fallback)}catch(e){fallback()}};
 $('#load').onclick=()=>{try{const o=JSON.parse($('#code').value);if(!valid(o))throw 0;S=o;ensureProjects();sel=null;renderAll();toast('Layout loaded')}catch(e){toast("That code didn't load. Check that you pasted all of it")}};
-armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();sel=null;renderAll();toast('Reset to the starting layouts')});
+armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'})}S.roomVer=14;sel=null;renderAll();toast('Reset to the starting layouts')});
 
 /* ---------- 3D ---------- */
 let view='plan',T3=null,T3loading=null;
@@ -957,7 +987,7 @@ function addB(g,w,h,d,x,y,z,m){const me=boxMesh(w,h,d,m);me.position.set(x,y+h/2
 
 function buildWall(wk,r,H){
   const g=wallGeom(wk,r),grp=new THREE.Group(),brick=/brick/i.test((r.walls||{})[wk]||'');
-  const ops=r.features.filter(f=>f.wall===wk&&(f.type==='door'||f.type==='window'||f.type==='patch')).map(f=>f.type==='door'?{a:f.o,b:f.o+f.w,lo:0,hi:80,f}:f.type==='patch'?{a:f.o,b:f.o+f.w,lo:0,hi:H,f}:{a:f.o,b:f.o+f.w,lo:f.sill??28,hi:f.head??80,f}).sort((x,y)=>x.a-y.a);
+  const ops=r.features.filter(f=>f.wall===wk&&(f.type==='door'||f.type==='window'||f.type==='patch'||f.type==='opening')).map(f=>f.type==='door'?{a:f.o,b:f.o+f.w,lo:0,hi:80,f}:f.type==='opening'?{a:f.o,b:f.o+f.w,lo:0,hi:H,f}:f.type==='patch'?{a:f.o,b:f.o+f.w,lo:0,hi:H,f}:{a:f.o,b:f.o+f.w,lo:f.sill??28,hi:f.head??80,f}).sort((x,y)=>x.a-y.a);
   const piece=(s0,s1,lo,hi)=>{if(s1-s0<.1||hi-lo<.1)return;const len=s1-s0,h=hi-lo,m=(s0+s1)/2;
     let mat;if(brick){const t=brickTex().clone();t.needsUpdate=true;t.repeat.set(len/64,h/21);mat=new THREE.MeshStandardMaterial({map:t,roughness:.95});mat.userData.own=true}else mat=M(0xeeeeea);
     const alongX=Math.abs(g.t[0])>0;const me=boxMesh(alongX?len:T,h,alongX?T:len,mat);
@@ -983,6 +1013,7 @@ function buildWall(wk,r,H){
 
 function model(it){
   const g=new THREE.Group(),w=it.w,d=it.d;
+  if(it.wall){addB(g,w,96,d,0,0,0,M(0xeeeeea));return g}
   const white=M(0xf2f1ec),black=M(0x24272b,{roughness:.6}),wood=M(0x4a3427),fab=M(0x8f8d88,{roughness:1});
   const id=it.id;
   if(id==='desk'){addB(g,w,1.25,d,0,28.75,0,white);const pw=15;addB(g,pw,28.75,d-2,-w/2+pw/2+.5,0,0,black);addB(g,pw,28.75,d-2,w/2-pw/2-.5,0,0,black);
@@ -1050,7 +1081,12 @@ function camView(kind){if(!T3)return;const r=room(),L=lay(),{camera,controls}=T3
     camera.position.set(g.o[0]+g.t[0]*m+g.n[0]*8,64,g.o[1]+g.t[1]*m+g.n[1]*8);controls.target.set(W/2,36,D/2)}
   else if(kind==='desk'){const it=item('desk'),p=L.place.desk;if(!it||!p)return camView('corner');const at=toWorld(it,p,[[0,it.d/2+16]])[0],look=toWorld(it,p,[[0,-it.d/2]])[0];
     camera.position.set(at[0],46,at[1]);controls.target.set(look[0],40,look[1])}
-  else{const E=Math.max(W,D)*.8+60;camera.position.set(W/2+E*.85,E*.85,D/2+E*.95);controls.target.set(W/2,18,D/2)}
+  else{const E=Math.max(W,D)*.8+60;
+    // look in from the corner with the least full-height clutter (pantries, wall blocks) in its quarter
+    let best=[1,1],bestV=Infinity;for(const sx of[1,-1])for(const sz of[1,-1]){let v=0;
+      for(const it of S.catalog){const p=L.place[it.id];if(!p||!it.wall)continue;const[cx,cy]=ctr(it,p);if((cx-W/2)*sx>0&&(cy-D/2)*sz>0)v+=it.w*it.d}
+      if(v<bestV-1){bestV=v;best=[sx,sz]}}
+    camera.position.set(W/2+best[0]*E*.85,E*.85,D/2+best[1]*E*.95);controls.target.set(W/2,18,D/2)}
   controls.update()}
 function setView(v){view=v;$('#v-plan').setAttribute('aria-pressed',v==='plan');$('#v-3d').setAttribute('aria-pressed',v==='3d');
   svg.hidden=v!=='plan';$('#view3d').hidden=v!=='3d';const msg=$('#view3d .v3-msg');
