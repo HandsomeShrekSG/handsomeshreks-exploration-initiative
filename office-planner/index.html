@@ -536,6 +536,28 @@ function fullKitchen(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;if(!r
 }
 (function(){if((S.roomVer||1)>=17)return;S.roomVer=17;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;fullKitchen(P);
   if(S.project!=='kitchen')S.projects.kitchen.catalog=P.catalog;})();
+// Island, dining set and the hall-door-wall built-ins; the room runs longer to the south for the dining table.
+function diningAndIsland(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;if(!room)return;
+  const L=270;room.L=Math.max(room.L,L);
+  const size={k_pantry:L-128,k_wall1:L-148.5,k_wall2:L-181.5};for(const c of P.catalog)if(size[c.id])c.d=size[c.id];
+  const add=[
+    {id:'k_island',name:'Kitchen island',w:60,d:36,kind:'solid',clear:0},
+    {id:'k_bi1',name:'Built-in bookshelf + cabinets',w:36,d:16,kind:'solid',clear:0,est:true},
+    {id:'k_fire',name:'Fireplace',w:60,d:18,kind:'solid',clear:0,est:true},
+    {id:'k_bi2',name:'Built-in bookshelf + cabinets (2)',w:36,d:16,kind:'solid',clear:0,est:true},
+    {id:'k_dtable',name:"Dining table 7'",w:84,d:42,kind:'solid',clear:0}];
+  for(let n=1;n<=8;n++)add.push({id:'k_dch'+n,name:'Dining chair',w:18,d:20,kind:'chair',clear:0});
+  for(const c of add)if(!P.catalog.some(x=>x.id===c.id))P.catalog.push(c);
+  const tx=59.5,ty=144;   // table: centred across the dining area (built-ins take the first 18"), top end at the wall line
+  const place={k_island:{x:115,y:65,r:0},k_bi1:{x:0,y:94,r:270},k_fire:{x:0,y:130,r:270},k_bi2:{x:0,y:190,r:270},
+    k_dtable:{x:tx,y:ty,r:90},
+    k_dch1:{x:tx-20,y:ty+5,r:270},k_dch2:{x:tx-20,y:ty+33,r:270},k_dch3:{x:tx-20,y:ty+61,r:270},
+    k_dch4:{x:tx+42,y:ty+5,r:90},k_dch5:{x:tx+42,y:ty+33,r:90},k_dch6:{x:tx+42,y:ty+61,r:90},
+    k_dch7:{x:tx+12,y:ty-20,r:0},k_dch8:{x:tx+12,y:ty+84,r:180}};
+  const lay=room.layouts.find(l=>l.name===FULL_NAME)||room.layouts[room.active];Object.assign(lay.place,place);
+}
+(function(){if((S.roomVer||1)>=18)return;S.roomVer=18;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;diningAndIsland(P);
+  if(S.project!=='kitchen')S.projects.kitchen.catalog=P.catalog;})();
 let sel=null, drag=null;
 const $=s=>document.querySelector(s);
 const svg=$('#plan');
@@ -1000,7 +1022,7 @@ $('#copy').onclick=()=>{const txt=JSON.stringify(S);
   const fallback=()=>{const ta=$('#code');ta.value=txt;ta.focus();ta.select();toast('Code is selected in the box. Copy it from there')};
   try{navigator.clipboard.writeText(txt).then(()=>toast('Layout code copied'),fallback)}catch(e){fallback()}};
 $('#load').onclick=()=>{try{const o=JSON.parse($('#code').value);if(!valid(o))throw 0;S=o;ensureProjects();sel=null;renderAll();toast('Layout loaded')}catch(e){toast("That code didn't load. Check that you pasted all of it")}};
-armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen)}S.roomVer=17;sel=null;renderAll();toast('Reset to the starting layouts')});
+armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen);diningAndIsland(S.projects.kitchen)}S.roomVer=18;sel=null;renderAll();toast('Reset to the starting layouts')});
 
 /* ---------- 3D ---------- */
 let view='plan',T3=null,T3loading=null;
@@ -1064,6 +1086,14 @@ function buildWall(wk,r,H){
 function model(it){
   const g=new THREE.Group(),w=it.w,d=it.d;
   if(it.wall){addB(g,w,96,d,0,0,0,M(0xeeeeea));return g}
+  if(/fireplace/i.test(it.name)){addB(g,w,96,12,0,0,-d/2+6,M(0xd9d3c9));addB(g,w*.55,30,1,0,3,-d/2+12.2,M(0x1b1b1d));
+    addB(g,w+4,3,8,0,52,-d/2+14,M(0xf2f1ec));const h=addB(g,w,1.5,d-12,0,0,d/2-(d-12)/2,M(0x8c8a86));h.castShadow=false;return g}
+  if(/built-in|bookshelf/i.test(it.name)&&it.kind==='solid'){const wt=M(0xf2f1ec);addB(g,w,34,d,0,0,0,wt);addB(g,w+1,1.25,d+1,0,34,.5,M(0xe2e0da));
+    const sd=Math.min(12,d);addB(g,w,50,.75,0,35.25,-d/2+.4,M(0xe8e6e0));for(const sx of[-1,1])addB(g,.75,50,sd,sx*(w/2-.4),35.25,-d/2+sd/2,wt);
+    for(const y of[48,61,74,84])addB(g,w,.75,sd,0,y,-d/2+sd/2,wt);addB(g,.3,30,.3,0,2,d/2+.05,M(0xb9b6ae));return g}
+  if(it.kind==='chair'&&/dining/i.test(it.name)){const c=M(0x9c968c,{roughness:1});
+    for(const sx of[-1,1])for(const sz of[-1,1])addB(g,1.5,18,1.5,sx*(w/2-1.5),0,sz*(d/2-1.5),M(0x4a3427));
+    addB(g,w,3,d,0,18,0,c);addB(g,w,20,2.5,0,21,-d/2+1.25,c);return g}
   if(it.kind==='upper'){const cab=M(0xf0eee8);
     if(/hood|vent/i.test(it.name)){addB(g,w,8,d,0,58,0,M(0xc7cbcf,{metalness:.5,roughness:.35}));addB(g,w*.75,4,d*.7,0,66,-d*.15,M(0xc7cbcf,{metalness:.5,roughness:.35}));addB(g,w*.35,26,10,0,70,-d/2+5,M(0xc7cbcf,{metalness:.5,roughness:.35}))}
     else{const low=/fridge|refrigerator|above/i.test(it.name)?70:54,h=84-low;addB(g,w,h,d,0,low,0,cab);
@@ -1139,7 +1169,7 @@ function camView(kind){if(!T3)return;const r=room(),L=lay(),{camera,controls}=T3
   else{const E=Math.max(W,D)*.8+60;
     // look in from the corner with the least full-height clutter (pantries, wall blocks) in its quarter
     let best=[1,1],bestV=Infinity;for(const sx of[1,-1])for(const sz of[1,-1]){let v=0;
-      for(const it of S.catalog){const p=L.place[it.id];if(!p||!(it.wall||it.kind==='upper'||/fridge|refrigerator|pantry/i.test(it.name)))continue;const[cx,cy]=ctr(it,p);if((cx-W/2)*sx>0&&(cy-D/2)*sz>0)v+=it.w*it.d}
+      for(const it of S.catalog){const p=L.place[it.id];if(!p||!(it.wall||it.kind==='upper'||/fridge|refrigerator|pantry|fireplace|built-in|bookshelf/i.test(it.name)))continue;const[cx,cy]=ctr(it,p);if((cx-W/2)*sx>0&&(cy-D/2)*sz>0)v+=it.w*it.d}
       if(v<bestV-1){bestV=v;best=[sx,sz]}}
     camera.position.set(W/2+best[0]*E*.85,E*.85,D/2+best[1]*E*.95);controls.target.set(W/2,18,D/2)}
   controls.update()}
