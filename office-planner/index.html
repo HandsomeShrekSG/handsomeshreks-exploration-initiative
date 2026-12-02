@@ -490,38 +490,46 @@ ensureProjects();S.roomVer=Math.max(S.roomVer||1,13);
   for(const c of k.catalog)if(!P.catalog.some(x=>x.id===c.id))P.catalog.push(c);
   if(S.project!=='kitchen'){S.projects.kitchen.rooms=P.rooms;S.projects.kitchen.catalog=P.catalog;S.projects.kitchen.current=P.current}})();
 // Full kitchen: second counter run, appliances where the photos show them, uppers and a hood, desk nook as pantry.
+const FULL_NAME='Full kitchen: counters, fridge, uppers';
 function fullKitchen(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;if(!room)return;
+  // drop pieces from the earlier attempt that no layout should use any more
+  const gone=['k_base80','k_base15','k_nwN','k_nwW','k_pantryB','k_upN1','k_upN2','k_upNW','k_upW'];
+  P.catalog=P.catalog.filter(c=>!gone.includes(c.id));for(const l of room.layouts)for(const id of gone)delete l.place[id];
   const add=[
-    {id:'k_base80',name:'Base cabinets',w:80,d:25,kind:'solid',clear:0},
+    {id:'k_lazy',name:'Lazy Susan corner base cabinet',w:25,d:25,kind:'solid',clear:0},
+    {id:'k_nwN2',name:'Base cabinets by office door',w:29,d:25,kind:'solid',clear:0},
+    {id:'k_nwW2',name:'Base cabinets on hall-door wall',w:34,d:25,kind:'solid',clear:0},
+    {id:'k_fridge',name:'Refrigerator',w:36,d:30,kind:'solid',clear:0,est:true},
+    {id:'k_baseN59',name:'Base cabinets',w:59,d:25,kind:'solid',clear:0},
     {id:'k_range',name:'Range / stove 30"',w:30,d:25,kind:'solid',clear:0},
-    {id:'k_base15',name:'Base cabinet 15"',w:15,d:25,kind:'solid',clear:0},
     {id:'k_corner',name:'Corner base cabinet',w:25,d:25,kind:'solid',clear:0},
     {id:'k_dw',name:'Dishwasher',w:24,d:25,kind:'solid',clear:0},
     {id:'k_sink',name:'Sink base cabinet',w:40,d:25,kind:'solid',clear:0},
-    {id:'k_fridge',name:'Refrigerator',w:36,d:30,kind:'solid',clear:0,est:true},
-    {id:'k_nwN',name:'Base cabinets by office door',w:54,d:25,kind:'solid',clear:0},
-    {id:'k_nwW',name:'Base cabinets on hall-door wall',w:34,d:25,kind:'solid',clear:0},
     {id:'k_pcab',name:'Pantry cabinets in nook',w:42,d:24,kind:'solid',clear:0},
-    {id:'k_pantryB',name:'Pantry',w:52.4,d:47,kind:'solid',clear:0,wall:true,est:true},
     {id:'k_hood',name:'Range hood',w:30,d:20,kind:'upper',clear:0},
-    {id:'k_upN1',name:'Upper cabinets',w:80,d:13,kind:'upper',clear:0},
-    {id:'k_upN2',name:'Upper cabinets by corner',w:40,d:13,kind:'upper',clear:0},
-    {id:'k_upE',name:'Upper cabinets over dishwasher',w:36,d:13,kind:'upper',clear:0},
     {id:'k_upF',name:'Upper cabinet over fridge',w:36,d:24,kind:'upper',clear:0},
-    {id:'k_upNW',name:'Upper cabinets by office door',w:54,d:13,kind:'upper',clear:0},
-    {id:'k_upW',name:'Upper cabinets on hall-door wall',w:34,d:13,kind:'upper',clear:0}];
-  for(const c of add)if(!P.catalog.some(x=>x.id===c.id))P.catalog.push(c);
-  const op=room.features.find(f=>f.id==='kf4');if(op&&op.o===93)op.o=125;
-  if(!room.features.some(f=>f.id==='kf5'))room.features.push({id:'kf5',type:'window',wall:'E',o:49,w:36,sill:42,head:78,label:'Window over sink'});
-  const name='Full kitchen: counters, fridge, uppers';
-  if(!room.layouts.some(l=>l.name===name)){room.layouts.push({name,place:{
-    k_base80:{x:91.4,y:0,r:0},k_range:{x:171.4,y:0,r:0},k_base15:{x:201.4,y:0,r:0},k_corner:{x:216.4,y:0,r:0},
-    k_dw:{x:216.4,y:25,r:90},k_sink:{x:216.4,y:49,r:90},k_fridge:{x:211.4,y:89,r:90},
-    k_nwN:{x:0,y:0,r:0},k_nwW:{x:0,y:25,r:270},
-    k_pcab:{x:147,y:157.5,r:180},k_pantryB:{x:189,y:157,r:0},k_wall1:{x:143,y:148.5,r:0},k_wall2:{x:147,y:181.5,r:0},
-    k_hood:{x:171.4,y:0,r:0},k_upN1:{x:91.4,y:0,r:0},k_upN2:{x:201.4,y:0,r:0},k_upE:{x:228.4,y:13,r:90},k_upF:{x:217.4,y:89,r:90},
-    k_upNW:{x:0,y:0,r:0},k_upW:{x:0,y:25,r:270}}});room.active=room.layouts.length-1}}
-(function(){if((S.roomVer||1)>=15)return;S.roomVer=15;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;fullKitchen(P);
+    {id:'k_upN59',name:'Upper cabinets',w:59,d:13,kind:'upper',clear:0},
+    {id:'k_upNE',name:'Upper corner cabinet by stove',w:25,d:13,kind:'upper',clear:0},
+    {id:'k_upE',name:'Upper cabinets over dishwasher',w:36,d:13,kind:'upper',clear:0},
+    {id:'k_upLS',name:'Upper corner cabinet',w:13,d:13,kind:'upper',clear:0},
+    {id:'k_upNW2',name:'Upper cabinets by office door',w:41,d:13,kind:'upper',clear:0},
+    {id:'k_upW2',name:'Upper cabinets on hall-door wall',w:46,d:13,kind:'upper',clear:0}];
+  for(const c of add){const i=P.catalog.findIndex(x=>x.id===c.id);if(i<0)P.catalog.push(c);else P.catalog[i]=c}
+  // the outline stays as sketched: opening right after the sink run, window centred over the sink
+  const op=room.features.find(f=>f.id==='kf4');if(op)op.o=93;
+  const win=room.features.find(f=>f.id==='kf5');if(win)Object.assign(win,{o:51,w:36});
+  else room.features.push({id:'kf5',type:'window',wall:'E',o:51,w:36,sill:42,head:78,label:'Window over sink'});
+  const place={
+    k_lazy:{x:0,y:0,r:0},k_nwN2:{x:25,y:0,r:0},k_nwW2:{x:0,y:25,r:270},
+    k_fridge:{x:91.4,y:0,r:0},k_baseN59:{x:127.4,y:0,r:0},k_range:{x:186.4,y:0,r:0},k_corner:{x:216.4,y:0,r:0},
+    k_dw:{x:216.4,y:25,r:90},k_sink:{x:216.4,y:49,r:90},
+    k_pcab:{x:147,y:157.5,r:180},k_pantry:{x:189,y:128,r:0},k_wall1:{x:143,y:148.5,r:0},k_wall2:{x:147,y:181.5,r:0},
+    k_upF:{x:91.4,y:0,r:0},k_upN59:{x:127.4,y:0,r:0},k_hood:{x:186.4,y:0,r:0},k_upNE:{x:216.4,y:0,r:0},k_upE:{x:228.4,y:13,r:90},
+    k_upLS:{x:0,y:0,r:0},k_upNW2:{x:13,y:0,r:0},k_upW2:{x:0,y:13,r:270}};
+  const i=room.layouts.findIndex(l=>l.name===FULL_NAME);
+  if(i<0){room.layouts.push({name:FULL_NAME,place});room.active=room.layouts.length-1}else{room.layouts[i].place=place;room.active=i}
+}
+(function(){if((S.roomVer||1)>=16)return;S.roomVer=16;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;fullKitchen(P);
   if(S.project!=='kitchen')S.projects.kitchen.catalog=P.catalog;})();
 let sel=null, drag=null;
 const $=s=>document.querySelector(s);
@@ -987,7 +995,7 @@ $('#copy').onclick=()=>{const txt=JSON.stringify(S);
   const fallback=()=>{const ta=$('#code');ta.value=txt;ta.focus();ta.select();toast('Code is selected in the box. Copy it from there')};
   try{navigator.clipboard.writeText(txt).then(()=>toast('Layout code copied'),fallback)}catch(e){fallback()}};
 $('#load').onclick=()=>{try{const o=JSON.parse($('#code').value);if(!valid(o))throw 0;S=o;ensureProjects();sel=null;renderAll();toast('Layout loaded')}catch(e){toast("That code didn't load. Check that you pasted all of it")}};
-armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen)}S.roomVer=15;sel=null;renderAll();toast('Reset to the starting layouts')});
+armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen)}S.roomVer=16;sel=null;renderAll();toast('Reset to the starting layouts')});
 
 /* ---------- 3D ---------- */
 let view='plan',T3=null,T3loading=null;
