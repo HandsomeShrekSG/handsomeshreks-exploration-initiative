@@ -62,6 +62,8 @@ label.inline{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;colo
 .it rect,.it .shape{fill:var(--item);stroke:var(--item-stroke);stroke-width:.8;cursor:grab}
 .it.chair .shape{fill:var(--chair)}
 .it.rug .shape{fill:var(--rug);stroke-dasharray:3 2;stroke-width:.6}
+.it.upper .shape{fill:var(--accent-soft);fill-opacity:.55;stroke:var(--accent);stroke-dasharray:2 1.5;stroke-width:.7}
+.it.upper text{fill:var(--accent)}
 .it .front{stroke:var(--item-stroke);stroke-width:2.2;stroke-linecap:round;pointer-events:none}
 .it .back{fill:var(--item-stroke);opacity:.18;pointer-events:none}
 .it text{fill:var(--ink);font-family:var(--f-body);font-weight:600;pointer-events:none}
@@ -270,7 +272,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
           <div class="field"><span>Depth (in)</span><input type="number" id="add-d" value="12" min="1"></div>
         </div>
         <div class="row" style="margin-top:6px">
-          <select id="add-kind" style="flex:1"><option value="solid">Furniture</option><option value="chair">Chair (rolls / moves)</option><option value="rug">Rug or mat (walk-on)</option></select>
+          <select id="add-kind" style="flex:1"><option value="solid">Furniture</option><option value="chair">Chair (rolls / moves)</option><option value="rug">Rug or mat (walk-on)</option><option value="upper">Wall-mounted (upper cabinet, hood)</option></select>
           <button class="btn primary" id="add-btn" type="button">Add</button>
         </div>
       </details>
@@ -487,6 +489,40 @@ ensureProjects();S.roomVer=Math.max(S.roomVer||1,13);
   if(blank){P.rooms={kitchen:k.room};P.current='kitchen'}else{P.rooms.kitchen_sketch=k.room}
   for(const c of k.catalog)if(!P.catalog.some(x=>x.id===c.id))P.catalog.push(c);
   if(S.project!=='kitchen'){S.projects.kitchen.rooms=P.rooms;S.projects.kitchen.catalog=P.catalog;S.projects.kitchen.current=P.current}})();
+// Full kitchen: second counter run, appliances where the photos show them, uppers and a hood, desk nook as pantry.
+function fullKitchen(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;if(!room)return;
+  const add=[
+    {id:'k_base80',name:'Base cabinets',w:80,d:25,kind:'solid',clear:0},
+    {id:'k_range',name:'Range / stove 30"',w:30,d:25,kind:'solid',clear:0},
+    {id:'k_base15',name:'Base cabinet 15"',w:15,d:25,kind:'solid',clear:0},
+    {id:'k_corner',name:'Corner base cabinet',w:25,d:25,kind:'solid',clear:0},
+    {id:'k_dw',name:'Dishwasher',w:24,d:25,kind:'solid',clear:0},
+    {id:'k_sink',name:'Sink base cabinet',w:40,d:25,kind:'solid',clear:0},
+    {id:'k_fridge',name:'Refrigerator',w:36,d:30,kind:'solid',clear:0,est:true},
+    {id:'k_nwN',name:'Base cabinets by office door',w:54,d:25,kind:'solid',clear:0},
+    {id:'k_nwW',name:'Base cabinets on hall-door wall',w:34,d:25,kind:'solid',clear:0},
+    {id:'k_pcab',name:'Pantry cabinets in nook',w:42,d:24,kind:'solid',clear:0},
+    {id:'k_pantryB',name:'Pantry',w:52.4,d:47,kind:'solid',clear:0,wall:true,est:true},
+    {id:'k_hood',name:'Range hood',w:30,d:20,kind:'upper',clear:0},
+    {id:'k_upN1',name:'Upper cabinets',w:80,d:13,kind:'upper',clear:0},
+    {id:'k_upN2',name:'Upper cabinets by corner',w:40,d:13,kind:'upper',clear:0},
+    {id:'k_upE',name:'Upper cabinets over dishwasher',w:36,d:13,kind:'upper',clear:0},
+    {id:'k_upF',name:'Upper cabinet over fridge',w:36,d:24,kind:'upper',clear:0},
+    {id:'k_upNW',name:'Upper cabinets by office door',w:54,d:13,kind:'upper',clear:0},
+    {id:'k_upW',name:'Upper cabinets on hall-door wall',w:34,d:13,kind:'upper',clear:0}];
+  for(const c of add)if(!P.catalog.some(x=>x.id===c.id))P.catalog.push(c);
+  const op=room.features.find(f=>f.id==='kf4');if(op&&op.o===93)op.o=125;
+  if(!room.features.some(f=>f.id==='kf5'))room.features.push({id:'kf5',type:'window',wall:'E',o:49,w:36,sill:42,head:78,label:'Window over sink'});
+  const name='Full kitchen: counters, fridge, uppers';
+  if(!room.layouts.some(l=>l.name===name)){room.layouts.push({name,place:{
+    k_base80:{x:91.4,y:0,r:0},k_range:{x:171.4,y:0,r:0},k_base15:{x:201.4,y:0,r:0},k_corner:{x:216.4,y:0,r:0},
+    k_dw:{x:216.4,y:25,r:90},k_sink:{x:216.4,y:49,r:90},k_fridge:{x:211.4,y:89,r:90},
+    k_nwN:{x:0,y:0,r:0},k_nwW:{x:0,y:25,r:270},
+    k_pcab:{x:147,y:157.5,r:180},k_pantryB:{x:189,y:157,r:0},k_wall1:{x:143,y:148.5,r:0},k_wall2:{x:147,y:181.5,r:0},
+    k_hood:{x:171.4,y:0,r:0},k_upN1:{x:91.4,y:0,r:0},k_upN2:{x:201.4,y:0,r:0},k_upE:{x:228.4,y:13,r:90},k_upF:{x:217.4,y:89,r:90},
+    k_upNW:{x:0,y:0,r:0},k_upW:{x:0,y:25,r:270}}});room.active=room.layouts.length-1}}
+(function(){if((S.roomVer||1)>=15)return;S.roomVer=15;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;fullKitchen(P);
+  if(S.project!=='kitchen')S.projects.kitchen.catalog=P.catalog;})();
 let sel=null, drag=null;
 const $=s=>document.querySelector(s);
 const svg=$('#plan');
@@ -540,7 +576,7 @@ function computePaths(){
   const r=room(),L=lay();if(!S.showPath)return[];
   const doors=r.features.filter(f=>f.type==='door'||(f.type==='opening'&&f.w<=48));if(doors.length<2)return[];
   const res=2,nx=Math.ceil(r.W/res),ny=Math.ceil(r.L/res),N=nx*ny;
-  const obs=S.catalog.filter(it=>L.place[it.id]&&it.kind!=='rug').map(it=>({name:it.name,P:poly(it,L.place[it.id])}));
+  const obs=S.catalog.filter(it=>L.place[it.id]&&it.kind!=='rug'&&it.kind!=='upper').map(it=>({name:it.name,P:poly(it,L.place[it.id])}));
   const appr=doors.map(f=>inRect(f,r,30));
   const C=new Float32Array(N),NEAR=new Int16Array(N),INA=new Uint8Array(N);
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=(i+.5)*res,y=(j+.5)*res,k=j*nx+i;
@@ -588,7 +624,7 @@ function issues(){
     if(outside(a.f,r))out.push({ids:[a.it.id],text:`${a.it.name} goes past a wall`});
   }
   for(let i=0;i<pl.length;i++)for(let j=i+1;j<pl.length;j++){
-    const a=pl[i],b=pl[j];if(a.it.kind==='rug'||b.it.kind==='rug')continue;
+    const a=pl[i],b=pl[j];if(a.it.kind==='rug'||b.it.kind==='rug')continue;if((a.it.kind==='upper')!==(b.it.kind==='upper'))continue;
     if(pov(a.f,b.f))out.push({ids:[a.it.id,b.it.id],text:`${a.it.name} overlaps ${b.it.name}`});
   }
   for(const f of r.features){const s0=swingRect(f,r);if(!s0)continue;const s=rpoly(s0);
@@ -630,7 +666,7 @@ function renderPlan(){
   }
 
   // items: rugs, solids, chairs
-  const order={rug:0,solid:1,chair:2};
+  const order={rug:0,solid:1,chair:2,upper:3};
   const items=S.catalog.filter(it=>L.place[it.id]).sort((a,b)=>order[a.kind]-order[b.kind]);
   for(const it of items)h+=itemSvg(it,L.place[it.id],fs,bad.has(it.id),sel&&sel.type==='item'&&sel.id===it.id);
 
@@ -675,7 +711,7 @@ function itemSvg(it,p,fs,isBad,isSel){
   const alongD=d>w*1.4;const span=alongD?d:w,thick=alongD?w:d;
   const name=it.name;let size=fs*.9;const need=n=>n*size*.52;
   while(need(name.length)>span-3&&size>fs*.55)size-=.2;
-  const fits=need(name.length)<=span-2&&thick>size*1.2;
+  const fits=it.kind!=='upper'&&need(name.length)<=span-2&&thick>size*1.2;
   if(fits){const showD=thick>size*2.6;
     s+=`<g transform="rotate(${textTurn(p.r,alongD)})"><text x="0" y="${showD?-size*.45:0}" font-size="${size}" text-anchor="middle" dominant-baseline="middle">${esc(name)}</text>`;
     if(showD)s+=`<text class="d" x="0" y="${size*.75}" font-size="${size*.8}" text-anchor="middle" dominant-baseline="middle">${fr(w)}×${fr(d)}</text>`;
@@ -740,7 +776,7 @@ function renderStatus(){
   chip.className='chip '+(iss.length?'bad':'ok');
   chip.textContent=iss.length?`${iss.length} conflict${iss.length>1?'s':''}`:'No conflicts';
   const area=r.W*r.L/144;
-  let used=0;for(const it of S.catalog){const p=L.place[it.id];if(p&&it.kind!=='rug')used+=it.w*it.d}
+  let used=0;for(const it of S.catalog){const p=L.place[it.id];if(p&&it.kind!=='rug'&&it.kind!=='upper')used+=it.w*it.d}
   $('#meta').textContent=`${fmt(r.W)} × ${fmt(r.L)} · ${area.toFixed(0)} sq ft · ${(area-used/144).toFixed(0)} sq ft open floor`;
   const ul=$('#issues');
   ul.innerHTML=iss.length?iss.map((i,k)=>`<li data-k="${k}">${esc(i.text)}</li>`).join(''):'<li class="okmsg">Nothing overlaps, nothing blocks a door, and every piece has its clearance.</li>';
@@ -857,7 +893,7 @@ function select(type,id){sel=type?{type,id}:null;renderPlan();renderLists();rend
 function togglePlace(id,on){
   const L=lay(),r=room(),it=item(id);
   if(on){const w=it.w,d=it.d;let spot={x:Math.round(r.W/2-w/2),y:Math.round(r.L/2-d/2),r:0};
-    if(it.kind!=='rug'){const others=S.catalog.filter(c=>c.id!==id&&L.place[c.id]&&c.kind!=='rug').map(c=>poly(c,L.place[c.id]));
+    if(it.kind!=='rug'){const others=S.catalog.filter(c=>c.id!==id&&L.place[c.id]&&c.kind!=='rug'&&(c.kind==='upper')===(it.kind==='upper')).map(c=>poly(c,L.place[c.id]));
       const fixed=r.features.map(f=>swingRect(f,r)||zoneRect(f,r)).filter(Boolean).map(rpoly);
       search:for(let y=0;y+d<=r.L;y+=6)for(let x=0;x+w<=r.W;x+=6){const q={x,y,r:0},P=poly(it,q);if(others.some(o=>pov(P,o))||fixed.some(o=>pov(P,o)))continue;spot=q;break search}}
     L.place[id]=spot;sel={type:'item',id}}
@@ -930,7 +966,8 @@ const PRESETS=[['Queen bed',60,80,'solid'],['King bed',76,80,'solid'],['Full bed
   ['Office chair',26,26,'chair'],['Washer',27,30,'solid'],['Dryer',27,30,'solid'],['Refrigerator',36,30,'solid'],['Area rug 5×8',96,60,'rug'],['Area rug 8×10',120,96,'rug'],
   ['Base cabinet 24"',24,24,'solid'],['Base cabinet 36"',36,24,'solid'],['Sink base cabinet 36"',36,24,'solid'],['Pantry cabinet',24,24,'solid'],
   ['Kitchen island',72,36,'solid'],['Range / stove 30"',30,26,'solid'],['Dishwasher',24,24,'solid'],['Refrigerator (counter depth)',36,25,'solid'],
-  ['Kitchen table (4)',48,30,'solid'],['Bar stool',16,16,'chair']];
+  ['Kitchen table (4)',48,30,'solid'],['Bar stool',16,16,'chair'],
+  ['Upper cabinet 30"',30,13,'upper'],['Upper cabinet 36"',36,13,'upper'],['Upper cabinet over fridge',36,24,'upper'],['Range hood 30"',30,20,'upper']];
 $('#add-preset').innerHTML='<option value="">Custom size</option>'+PRESETS.map((q,i)=>`<option value="${i}">${q[0]} (${q[1]}×${q[2]}")</option>`).join('');
 $('#add-preset').onchange=e=>{const q=PRESETS[+e.target.value];if(!q)return;$('#add-name').value=q[0];$('#add-w').value=q[1];$('#add-d').value=q[2];$('#add-kind').value=q[3]};
 const dimIn=()=>{const r=room();const v=id=>parseFloat($(id).value)||0;
@@ -950,7 +987,7 @@ $('#copy').onclick=()=>{const txt=JSON.stringify(S);
   const fallback=()=>{const ta=$('#code');ta.value=txt;ta.focus();ta.select();toast('Code is selected in the box. Copy it from there')};
   try{navigator.clipboard.writeText(txt).then(()=>toast('Layout code copied'),fallback)}catch(e){fallback()}};
 $('#load').onclick=()=>{try{const o=JSON.parse($('#code').value);if(!valid(o))throw 0;S=o;ensureProjects();sel=null;renderAll();toast('Layout loaded')}catch(e){toast("That code didn't load. Check that you pasted all of it")}};
-armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'})}S.roomVer=14;sel=null;renderAll();toast('Reset to the starting layouts')});
+armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen)}S.roomVer=15;sel=null;renderAll();toast('Reset to the starting layouts')});
 
 /* ---------- 3D ---------- */
 let view='plan',T3=null,T3loading=null;
@@ -1014,6 +1051,11 @@ function buildWall(wk,r,H){
 function model(it){
   const g=new THREE.Group(),w=it.w,d=it.d;
   if(it.wall){addB(g,w,96,d,0,0,0,M(0xeeeeea));return g}
+  if(it.kind==='upper'){const cab=M(0xf0eee8);
+    if(/hood|vent/i.test(it.name)){addB(g,w,8,d,0,58,0,M(0xc7cbcf,{metalness:.5,roughness:.35}));addB(g,w*.75,4,d*.7,0,66,-d*.15,M(0xc7cbcf,{metalness:.5,roughness:.35}));addB(g,w*.35,26,10,0,70,-d/2+5,M(0xc7cbcf,{metalness:.5,roughness:.35}))}
+    else{const low=/fridge|refrigerator|above/i.test(it.name)?70:54,h=84-low;addB(g,w,h,d,0,low,0,cab);
+      const n=Math.max(1,Math.round(w/18));for(let k=1;k<n;k++)addB(g,.3,h-2,.3,-w/2+k*w/n,low+1,d/2+.05,M(0xb9b6ae))}
+    return g}
   const white=M(0xf2f1ec),black=M(0x24272b,{roughness:.6}),wood=M(0x4a3427),fab=M(0x8f8d88,{roughness:1});
   const id=it.id;
   if(id==='desk'){addB(g,w,1.25,d,0,28.75,0,white);const pw=15;addB(g,pw,28.75,d-2,-w/2+pw/2+.5,0,0,black);addB(g,pw,28.75,d-2,w/2-pw/2-.5,0,0,black);
@@ -1084,7 +1126,7 @@ function camView(kind){if(!T3)return;const r=room(),L=lay(),{camera,controls}=T3
   else{const E=Math.max(W,D)*.8+60;
     // look in from the corner with the least full-height clutter (pantries, wall blocks) in its quarter
     let best=[1,1],bestV=Infinity;for(const sx of[1,-1])for(const sz of[1,-1]){let v=0;
-      for(const it of S.catalog){const p=L.place[it.id];if(!p||!it.wall)continue;const[cx,cy]=ctr(it,p);if((cx-W/2)*sx>0&&(cy-D/2)*sz>0)v+=it.w*it.d}
+      for(const it of S.catalog){const p=L.place[it.id];if(!p||!(it.wall||it.kind==='upper'||/fridge|refrigerator|pantry/i.test(it.name)))continue;const[cx,cy]=ctr(it,p);if((cx-W/2)*sx>0&&(cy-D/2)*sz>0)v+=it.w*it.d}
       if(v<bestV-1){bestV=v;best=[sx,sz]}}
     camera.position.set(W/2+best[0]*E*.85,E*.85,D/2+best[1]*E*.95);controls.target.set(W/2,18,D/2)}
   controls.update()}
