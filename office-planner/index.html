@@ -1,4 +1,10 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Home Layout Planner</title>
+<meta name="claude:search" content="A to-scale room planner for home projects. Draw rooms with doors, windows and openings, drag furniture, cabinets and appliances into place, and check walkway widths and clearances. Switch between a top-down floor plan and an orbitable 3D view, and keep several projects and layout versions side by side. Similar to an interior design or floor plan tool.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -25,6 +31,8 @@
   --warn:#F2895B; --warn-soft:#3B2219; --ok:#6CC28F; --ok-soft:#18301F; --caution:#E3B341; --caution-soft:#33280F; color-scheme:dark}
 
 *{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -162,6 +170,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 
+</head>
+<body>
 <header class="top"><div class="wrap">
   <h1>Home Layout Planner</h1>
   <div class="row projbar"><label class="inline" for="proj-sel">Project</label><select id="proj-sel" style="width:auto;min-width:10em"></select>
@@ -595,6 +605,21 @@ function islandAtDoor(P){const room=P.rooms.kitchen||P.rooms.kitchen_sketch;if(!
   room.walls=room.walls||{};if(!room.walls.N||room.walls.N==='Office wall')room.walls.N='Exterior wall (office door at left)';}
 (function(){if((S.roomVer||1)>=21)return;S.roomVer=21;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;islandAtDoor(P);
   if(S.project!=='kitchen')S.projects.kitchen.catalog=P.catalog;})();
+// Laundry room from the hand sketch: 11' x 8'4" overall, L-shaped (top-right ~5'2" x 3' is not part of the room).
+function laundryRoom(P){if(!P||P.rooms.laundry)return;
+  const add=[
+    {id:'l_notch',name:'Not part of this room',w:62,d:37,kind:'solid',clear:0,wall:true,est:true},
+    {id:'l_washer',name:'Washer',w:27,d:30,kind:'solid',clear:0,est:true},
+    {id:'l_dryer',name:'Dryer',w:27,d:30,kind:'solid',clear:0,est:true}];
+  for(const c of add)if(!P.catalog.some(x=>x.id===c.id))P.catalog.push(c);
+  P.rooms.laundry={name:'Laundry room',W:132,L:100,walls:{N:'Top wall',E:'Right wall',S:'Bottom wall',W:'Left wall'},
+    features:[{id:'lf1',type:'opening',wall:'N',o:32,w:29,label:'Opening (top)'},
+      {id:'lf2',type:'opening',wall:'E',o:43,w:42,label:'Opening (right wall)'},
+      {id:'lf3',type:'opening',wall:'S',o:105,w:18,label:'Opening (bottom)'}],
+    active:0,layouts:[{name:'From your sketch',place:{l_notch:{x:70,y:0,r:0},l_washer:{x:1.5,y:70,r:180},l_dryer:{x:30.5,y:70,r:180}}}]};
+}
+(function(){if((S.roomVer||1)>=22)return;S.roomVer=22;const P=S.project==='kitchen'?S:(S.projects&&S.projects.kitchen);if(!P)return;laundryRoom(P);
+  if(S.project!=='kitchen'){S.projects.kitchen.rooms=P.rooms;S.projects.kitchen.catalog=P.catalog}})();
 let sel=null, drag=null;
 const $=s=>document.querySelector(s);
 const svg=$('#plan');
@@ -1059,7 +1084,7 @@ $('#copy').onclick=()=>{const txt=JSON.stringify(S);
   const fallback=()=>{const ta=$('#code');ta.value=txt;ta.focus();ta.select();toast('Code is selected in the box. Copy it from there')};
   try{navigator.clipboard.writeText(txt).then(()=>toast('Layout code copied'),fallback)}catch(e){fallback()}};
 $('#load').onclick=()=>{try{const o=JSON.parse($('#code').value);if(!valid(o))throw 0;S=o;ensureProjects();sel=null;renderAll();toast('Layout loaded')}catch(e){toast("That code didn't load. Check that you pasted all of it")}};
-armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen);diningAndIsland(S.projects.kitchen);diningFromSketch(S.projects.kitchen);islandAtDoor(S.projects.kitchen)}S.roomVer=21;sel=null;renderAll();toast('Reset to the starting layouts')});
+armed($('#reset'),()=>{S=clone(DEFAULT);S.roomVer=13;ensureProjects();{const k=kitchenFromSketch();Object.assign(S.projects.kitchen,{rooms:{kitchen:k.room},catalog:k.catalog,current:'kitchen'});fullKitchen(S.projects.kitchen);diningAndIsland(S.projects.kitchen);diningFromSketch(S.projects.kitchen);islandAtDoor(S.projects.kitchen);laundryRoom(S.projects.kitchen)}S.roomVer=22;sel=null;renderAll();toast('Reset to the starting layouts')});
 
 /* ---------- 3D ---------- */
 let view='plan',T3=null,T3loading=null;
@@ -1239,3 +1264,5 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('sh
 renderAll();
 })();
 </script>
+</body>
+</html>
